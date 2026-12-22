@@ -44,6 +44,30 @@ Sandbox-PTS gateway ── report-agent ── isolated Docker desktop sandbox
 - **管理台**：概览、模板/镜像、工具库、沙箱、运行、审计与暗/亮主题。
 - **SSO 配套**：挂载 ALKAID 的 `jwt.key` 后，同源 `/sandbox-pts/` 控制台沿用 ALKAID 登录态。
 
+## 界面预览
+
+> **演示数据声明**：以下截图使用完全合成的演示数据渲染（`rep_demo_*` / `pg-demo-*` / `sha256:demo…` /
+> `vision-demo` 等虚构标识），不代表真实客户、目标、运行记录、镜像或模型配置。
+
+**总览：运行状态、复现结果、14 天趋势与服务容量**
+
+<p align="center">
+  <a href="docs/images/demo-overview.png"><img src="docs/images/demo-overview.png" alt="Sandbox-PTS 暗色总览（合成演示数据）" width="100%"></a>
+</p>
+
+**对话调试：只读桌面检查示例与按会话模型切换**
+
+<p align="center">
+  <a href="docs/images/demo-chat-models.png"><img src="docs/images/demo-chat-models.png" alt="Sandbox-PTS 对话调试与模型选择（合成演示数据）" width="100%"></a>
+</p>
+
+**模板 / 镜像 / 工具与字典**
+
+<p align="center">
+  <a href="docs/images/demo-templates.png"><img src="docs/images/demo-templates.png" alt="Sandbox-PTS 模板与镜像（合成演示数据）" width="49%"></a>
+  <a href="docs/images/demo-tools.png"><img src="docs/images/demo-tools.png" alt="Sandbox-PTS 工具与字典（合成演示数据）" width="49%"></a>
+</p>
+
 ## 与 ALKAID 的关系
 
 - **ALKAID**：自主渗透测试平台，负责目标、任务、漏洞、复现计划、报告与最终交付。
