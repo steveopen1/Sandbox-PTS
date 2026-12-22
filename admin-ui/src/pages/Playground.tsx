@@ -1969,6 +1969,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
         <section className="akc-view">
           {!sid ? (
             <div className="akc-empty-state" style={{ flex: 1, justifyContent: "center" }}>
+              <img className="akc-empty-art" src={basePath("/assets/illustrations/assistant-orb.svg")} alt="" aria-hidden="true" />
               <span className="ico">
                 <RobotOutlined />
               </span>
@@ -2171,6 +2172,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
                       ) : null}
                       {messages.length === 0 && !busy ? (
                         <div className="akc-empty-state">
+                          <img className="akc-empty-art" src={basePath("/assets/illustrations/assistant-orb.svg")} alt="" aria-hidden="true" />
                           <span className="ico">
                             <RobotOutlined />
                           </span>

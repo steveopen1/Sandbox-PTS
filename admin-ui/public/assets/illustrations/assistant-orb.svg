@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 190" fill="none">
+  <defs>
+    <radialGradient id="bg1"><stop stop-color="#7ECBFF" stop-opacity=".45"/><stop offset="1" stop-color="#7ECBFF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bg2"><stop stop-color="#A9A0FF" stop-opacity=".42"/><stop offset="1" stop-color="#A9A0FF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="orb" x1="96" y1="30" x2="205" y2="157" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3F9FFF"/><stop offset=".52" stop-color="#2F7BF1"/><stop offset="1" stop-color="#6559E8"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="114" y1="42" x2="178" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity=".52"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#44E0B5"/><stop offset="1" stop-color="#0EAE88"/></linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFC26C"/><stop offset="1" stop-color="#F18A32"/></linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A995FF"/><stop offset="1" stop-color="#6C7EF4"/></linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#2A6EB9" flood-opacity=".24"/></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="210%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#2B66B0" flood-opacity=".2"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+
+  <circle cx="70" cy="95" r="84" fill="url(#bg1)"/>
+  <circle cx="233" cy="96" r="86" fill="url(#bg2)"/>
+  <ellipse cx="152" cy="167" rx="86" ry="11" fill="#5B9CEB" opacity=".2" filter="url(#blur)"/>
+
+  <!-- orbit -->
+  <ellipse cx="150" cy="94" rx="119" ry="52" transform="rotate(-12 150 94)" stroke="#8DBFF4" stroke-width="1.4" stroke-dasharray="4 8" opacity=".8"/>
+  <circle cx="49" cy="109" r="4" fill="#57B6FF"/>
+  <circle cx="251" cy="72" r="4.5" fill="#9A8BFF"/>
+  <circle cx="228" cy="135" r="3.3" fill="#FFB956"/>
+
+  <!-- assistant orb -->
+  <g filter="url(#shadow)">
+    <rect x="88" y="23" width="124" height="124" rx="34" fill="url(#orb)"/>
+  </g>
+  <rect x="92" y="27" width="116" height="116" rx="31" stroke="#FFFFFF" stroke-opacity=".34" stroke-width="1.6"/>
+  <path d="M97 68c10-26 33-38 60-37 20 1 34 10 42 24-18-13-38-17-58-13-19 3-33 12-44 26z" fill="url(#sheen)"/>
+  <!-- face / terminal -->
+  <rect x="112" y="63" width="76" height="52" rx="15" fill="#FFFFFF" fill-opacity=".17" stroke="#FFFFFF" stroke-opacity=".46" stroke-width="1.6"/>
+  <rect x="130" y="79" width="13" height="17" rx="6.5" fill="#FFFFFF"/>
+  <rect x="157" y="79" width="13" height="17" rx="6.5" fill="#FFFFFF"/>
+  <circle cx="136" cy="91" r="3.1" fill="#2170DC"/>
+  <circle cx="163" cy="91" r="3.1" fill="#2170DC"/>
+  <path d="M143 100c4 3 10 3 14 0" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+  <circle cx="150" cy="41" r="3.7" fill="#D9F5FF"/>
+  <path d="M150 45v9" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" opacity=".8"/>
+  <g><rect x="124" y="43" width="24" height="7" rx="3.5" fill="#FFFFFF" opacity=".22"/><rect x="152" y="43" width="24" height="7" rx="3.5" fill="#FFFFFF" opacity=".22"/></g>
+
+  <!-- floating chat tooltip -->
+  <g filter="url(#soft)"><rect x="36" y="43" width="64" height="38" rx="12" fill="#FFFFFF" stroke="#CEE4F8" stroke-width="1.3"/></g>
+  <rect x="46" y="53" width="25" height="18" rx="6" fill="url(#violet)"/>
+  <path d="M52 59h11m-11 5h7" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="77" y="55" width="14" height="4" rx="2" fill="#A5C5E4"/><rect x="77" y="63" width="10" height="3" rx="1.5" fill="#D1E2F2"/>
+
+  <!-- floating check -->
+  <g filter="url(#soft)"><circle cx="231" cy="112" r="23" fill="url(#mint)"/></g>
+  <circle cx="231" cy="112" r="19" stroke="#FFFFFF" stroke-opacity=".38" stroke-width="1.4"/>
+  <path d="m222 112 6 6 11-12" stroke="#FFFFFF" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- small sparkles tabs -->
+  <g filter="url(#soft)"><rect x="207" y="40" width="51" height="24" rx="9" fill="#FFFFFF" stroke="#D4E7F9" stroke-width="1.2"/></g>
+  <circle cx="220" cy="52" r="5" fill="url(#amber)"/>
+  <rect x="229" y="49" width="19" height="4" rx="2" fill="#A8C8E6"/>
+  <g filter="url(#soft)"><rect x="60" y="126" width="45" height="22" rx="9" fill="#FFFFFF" stroke="#D4E7F9" stroke-width="1.2"/></g>
+  <circle cx="72" cy="137" r="5" fill="url(#mint)"/>
+  <rect x="81" y="134" width="16" height="4" rx="2" fill="#A8C8E6"/>
+
+  <g stroke="#69B5FF" stroke-width="1.6" stroke-linecap="round"><path d="M271 31v9m-4.5-4.5h9"/><path d="M27 143v8m-4-4h8"/></g>
+  <g fill="#FFB655"><circle cx="274" cy="153" r="2.7"/><circle cx="22" cy="64" r="2.3"/></g>
+  <g fill="#9C8BFF"><circle cx="64" cy="24" r="2.5"/><circle cx="258" cy="30" r="2"/></g>
+</svg>

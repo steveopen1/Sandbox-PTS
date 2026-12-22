@@ -15,7 +15,7 @@ import {
   TrophyOutlined,
   ContainerIcon,
 } from "../icons";
-import { api } from "../api";
+import { api, basePath } from "../api";
 import type { Overview, RunSummary } from "../types";
 import { Btn, Card, Empty, KV, PageHeader, Pill } from "../ui";
 import { ChartColumns, ChartDonut, ChartLegend, ChartMeter, PALETTE, type Slice } from "../components/Charts";
@@ -40,6 +40,7 @@ function dayKey(d: Date): string {
 function Kpi({
   icon,
   tone,
+  accent = "blue",
   label,
   value,
   sub,
@@ -47,6 +48,7 @@ function Kpi({
 }: {
   icon: ReactNode;
   tone?: "ok" | "warn" | "bad";
+  accent?: "blue" | "violet" | "green" | "amber" | "cyan" | "rose";
   label: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
@@ -63,9 +65,9 @@ function Kpi({
       {sub ? <div className="ak-kpi-sub">{sub}</div> : null}
     </>
   );
-  if (!onClick) return <div className="ak-kpi">{body}</div>;
+  if (!onClick) return <div className="ak-kpi" data-accent={accent}>{body}</div>;
   return (
-    <button type="button" className="ak-kpi" onClick={onClick} title={`前往「${typeof label === "string" ? label : "详情"}」`}>
+    <button type="button" className="ak-kpi" data-accent={accent} onClick={onClick} title={`前往「${typeof label === "string" ? label : "详情"}」`}>
       {body}
       <RightOutlined className="ak-kpi-go" aria-hidden="true" />
     </button>
@@ -191,6 +193,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
       <div className="ak-grid ak-grid--stats ak-overview-kpis">
         <Kpi
           icon={<ContainerIcon />}
+          accent="blue"
           label="活跃沙箱"
           value={data.sandbox.active}
           sub={<>{maxActive ? `并发上限 ${maxActive}` : "无并发上限"}</>}
@@ -199,6 +202,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         <Kpi
           icon={<ThunderboltOutlined />}
           tone={pool && pool.ready > 0 ? "ok" : undefined}
+          accent="amber"
           label="预热池"
           value={pool ? `${pool.ready}/${pool.size}` : "关闭"}
           sub={pool ? `模板 ${pool.template || "默认"}` : "未启用预热池"}
@@ -206,6 +210,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         />
         <Kpi
           icon={<AppstoreOutlined />}
+          accent="violet"
           label="模板"
           value={data.templates.templates.length}
           sub={<>默认 <code>{data.templates.default}</code></>}
@@ -213,6 +218,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         />
         <Kpi
           icon={<ToolOutlined />}
+          accent="cyan"
           label="工具库文件"
           value={data.tools.count}
           sub="只读共享给沙箱"
@@ -220,6 +226,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         />
         <Kpi
           icon={<MessageOutlined />}
+          accent="green"
           label="对话调试会话"
           value={data.playground ?? 0}
           sub="历史调试会话"
@@ -227,6 +234,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         />
         <Kpi
           icon={<SafetyCertificateOutlined />}
+          accent="rose"
           label="审计流水"
           value={data.audit_count ?? 0}
           sub="管理端写操作记录"
@@ -238,6 +246,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
       <div className="ak-split" style={{ marginTop: 12 }}>
         <Card
           title="运行状态分布"
+          tone="blue"
           icon={<PieChartOutlined />}
           desc={`累计 ${data.runs.total} 条复现运行（不含对话调试与手动沙箱）`}
           extra={<Pill>{statusSlices.length} 种状态</Pill>}
@@ -250,6 +259,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
 
         <Card
           title="近 14 天运行量"
+          tone="cyan"
           icon={<BarChartOutlined />}
           desc={runsErr ? `运行列表加载失败：${runsErr}` : "按创建时间（本地时区）统计每日新增运行"}
           extra={<Pill>{trend.reduce((s, d) => s + d.value, 0)} 次</Pill>}
@@ -259,8 +269,9 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
       </div>
       ) : (
         <div style={{ marginTop: 12 }}>
-          <Card title="开始第一次安全复现" icon={<ThunderboltOutlined />}>
+          <Card title="开始第一次安全复现" tone="blue" icon={<ThunderboltOutlined />}>
             <div className="ak-firstrun">
+              <div className="ak-firstrun-main">
               <p className="ak-firstrun-lead">
                 Sandbox-PTS 会在隔离桌面中执行授权复现，并回传状态、结论与可追溯的证据。还没有运行记录时，可以从以下方式开始：
               </p>
@@ -273,6 +284,13 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
                 <Btn variant="primary" size="sm" onClick={() => go?.("playground")}><MessageOutlined /> 打开对话调试</Btn>
                 <Btn variant="outline" size="sm" onClick={() => go?.("templates")}><ToolOutlined /> 查看模板与镜像</Btn>
               </div>
+              </div>
+              <img
+                className="ak-firstrun-art"
+                src={basePath("/assets/illustrations/repro-workflow.svg")}
+                alt=""
+                aria-hidden="true"
+              />
             </div>
           </Card>
         </div>
@@ -282,6 +300,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         {hasRuns ? (
         <Card
           title="复现结果分布"
+          tone="violet"
           icon={<TrophyOutlined />}
           desc="最近 300 条运行的结论构成（与左侧「运行状态分布」口径不同：这里按运行逐条计数）"
           extra={<Pill>{runs.length} 条样本</Pill>}
@@ -299,7 +318,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
         </Card>
         ) : null}
 
-        <Card title="服务健康与容量" icon={<DeploymentUnitOutlined />} desc="核心服务运行状态与资源容量">
+        <Card title="服务健康与容量" tone="green" icon={<DeploymentUnitOutlined />} desc="核心服务运行状态与资源容量">
           <div className="ak-stack" style={{ gap: 10 }}>
             <div style={{ display: "grid", gap: 8 }}>
               <ChartMeter
@@ -365,6 +384,7 @@ export default function OverviewPage({ tick, go }: { tick: number; go?: (key: st
       <div style={{ marginTop: 12 }}>
         <Card
           title="最近运行记录"
+          tone="amber"
           icon={<HistoryOutlined />}
           desc="最新 6 条复现运行；点击任意行进入运行历史查看详情"
           extra={

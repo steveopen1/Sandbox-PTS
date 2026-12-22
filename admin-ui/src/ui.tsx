@@ -39,21 +39,24 @@ export function Card({
   icon,
   desc,
   extra,
-  children,
-  pad,
-  style,
+    children,
+    pad,
+    style,
+    tone,
 }: {
   title?: ReactNode;
   /** 标题前的小图标（22px 圆角底纹），用于快速区分卡片语义 */
   icon?: ReactNode;
   desc?: ReactNode;
   extra?: ReactNode;
-  children?: ReactNode;
-  pad?: boolean;
-  style?: CSSProperties;
-}) {
-  return (
-    <section className={pad ? "ak-card ak-card--pad" : "ak-card"} style={style}>
+    children?: ReactNode;
+    pad?: boolean;
+    style?: CSSProperties;
+    /** Light-theme semantic accent for the title glyph tile. Dark stays monochrome. */
+    tone?: "blue" | "violet" | "green" | "amber" | "cyan" | "rose";
+  }) {
+    return (
+      <section className={pad ? "ak-card ak-card--pad" : "ak-card"} style={style} data-tone={tone || "blue"}>
       {title || extra ? (
         <div className="ak-card-head">
           <div style={{ minWidth: 0 }}>
