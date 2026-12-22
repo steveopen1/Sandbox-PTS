@@ -1,0 +1,70 @@
+{
+  "_comment": "One-click launchers exposed by cu_agent GET /tools and rendered as desktop entries. Mount an extra catalog at /opt/tools/catalog.d/*.json or override with CU_TOOLS_CATALOG.",
+  "tools": [
+    {
+      "id": "burpsuite",
+      "title": "Burp Suite Community",
+      "category": "web",
+      "cmd": ["/usr/bin/burpsuite"],
+      "args": ["--disable-gpu"],
+      "window_name": "Burp Suite",
+      "window_wait_s": 45,
+      "singleton": true,
+      "env": {"_JAVA_OPTIONS": "-Xmx1g"}
+    },
+    {
+      "id": "zaproxy",
+      "title": "OWASP ZAP",
+      "category": "web",
+      "cmd": ["/usr/bin/zaproxy"],
+      "window_name": "ZAP",
+      "window_wait_s": 45,
+      "singleton": true
+    },
+    {
+      "id": "sqlmap",
+      "title": "SQLMap (terminal)",
+      "category": "web",
+      "cmd": ["xterm", "-T", "sqlmap", "-geometry", "110x30+40+40", "-e", "sqlmap", "--shell"],
+      "window_name": "sqlmap",
+      "window_wait_s": 15,
+      "singleton": false
+    },
+    {
+      "id": "msfconsole",
+      "title": "Metasploit (terminal, install first: apt install metasploit-framework)",
+      "category": "exploit",
+      "cmd": ["xterm", "-T", "msfconsole", "-geometry", "110x30+40+40", "-e", "bash", "-lc", "command -v msfconsole >/dev/null && msfconsole -q || (echo 'metasploit-framework is not installed in this template; run: sudo apt-get install -y metasploit-framework'; sleep 30)"],
+      "window_name": "msfconsole",
+      "window_wait_s": 25,
+      "singleton": false
+    },
+    {
+      "id": "nmap-terminal",
+      "title": "nmap (terminal)",
+      "category": "network",
+      "cmd": ["xterm", "-T", "nmap", "-geometry", "110x30+40+40", "-e", "bash", "-lc", "nmap --help | head -40; echo; read -p 'nmap> ' -r a; [ -n \"$a\" ] && nmap $a; bash"],
+      "window_name": "nmap",
+      "window_wait_s": 15,
+      "singleton": false
+    },
+    {
+      "id": "wireshark",
+      "title": "Wireshark",
+      "category": "network",
+      "cmd": ["/usr/bin/wireshark"],
+      "window_name": "Wireshark",
+      "window_wait_s": 30,
+      "singleton": true
+    },
+    {
+      "id": "chromium",
+      "title": "Chromium",
+      "category": "browser",
+      "cmd": ["/usr/bin/chromium", "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--window-size=1280,800"],
+      "window_name": "Chromium",
+      "window_wait_s": 25,
+      "singleton": false
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+/* ============================================================================
+   Conversation selected state mirrors the module-rail active state in each
+   theme: quiet flat fill, matching corner radius, and the same left indicator.
+   The selected row must not look like an outlined form field.
+   ========================================================================== */
+html[data-theme="dark"]:root .akc-item {
+  border-radius: 10px;
+}
+html[data-theme="dark"]:root .akc-item.on {
+  border-color: transparent;
+  background: rgba(129, 167, 255, 0.095);
+  box-shadow: none;
+  color: #f4f7fc;
+}
+html[data-theme="dark"]:root .akc-item.on .akc-item-title {
+  color: #f4f7fc;
+  font-weight: 500;
+}
+html[data-theme="dark"]:root .akc-item.on::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  border-radius: 999px;
+  background: #9dc0ff;
+  box-shadow: none;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+html[data-theme="light"] .akc-item {
+  border-radius: 6px;
+}
+html[data-theme="light"] .akc-item.on {
+  border-color: rgba(139, 147, 161, 0.30);
+  background: rgba(139, 147, 161, 0.04);
+  box-shadow: none;
+  color: #1b2026;
+}
+html[data-theme="light"] .akc-item.on .akc-item-title {
+  color: #1b2026;
+  font-weight: 500;
+}
+html[data-theme="light"] .akc-item.on::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  border-radius: 999px;
+  background: #8b93a1;
+  box-shadow: none;
+  transform: translateY(-50%);
+  pointer-events: none;
+}

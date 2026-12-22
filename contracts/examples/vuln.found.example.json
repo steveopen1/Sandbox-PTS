@@ -1,0 +1,47 @@
+{
+  "schema": "artex.vuln.found/v1",
+  "event_id": "0c0ffee0-0000-4000-8000-000000000001",
+  "occurred_at": "2026-12-16T08:00:00Z",
+  "trace_id": "3f9a1c2b7d4e5f60",
+  "target": {
+    "asset_id": "demo-web-01",
+    "url": "http://demo.internal:8080/login",
+    "ip": "10.20.30.40",
+    "port": 8080,
+    "protocol": "http",
+    "scope_id": "scope-2026-q4-demo"
+  },
+  "vulnerability": {
+    "title": "Reflected XSS in login error message",
+    "cwe": "CWE-79",
+    "severity": "medium",
+    "cvss": 6.1,
+    "summary": "The 'next' parameter is reflected unescaped into the login error banner."
+  },
+  "evidence": [
+    { "kind": "http_exchange", "ref": "s3://artex-evidence/findings/0c0ffee0/request.http" }
+  ],
+  "repro_hint": {
+    "goal": "Open the demo page in the sandbox browser and show the injected script executing.",
+    "preconditions": ["Sandbox can reach demo.internal:8080"],
+    "candidate_steps": [
+      { "type": "terminal", "cmd": "echo VULN-REPRO-MARKER-7f3a; sleep 120", "thought": "Open a visible terminal as the observation surface for the demo." },
+      { "type": "wait", "ms": 1500 },
+      { "type": "done", "verdict": "reproduced", "confidence": 0.6, "summary": "Demo terminal is visible inside the sandbox; replace candidate_steps with the real reproduction script." }
+    ],
+    "success_criteria": ["A terminal window showing VULN-REPRO-MARKER-7f3a is visible in the recorded frames"],
+    "credentials_ref": "vault://demo-web-01/reporter"
+  },
+  "callback": {
+    "url": "http://artex.internal/api/repro/callback",
+    "headers": { "X-Artex-Environment": "staging" }
+  },
+  "policy": {
+    "max_steps": 20,
+    "timeout_s": 300,
+    "require_approval": false,
+    "allow_egress": ["10.20.30.40/32:8080"],
+    "keep_sandbox_s": 0,
+    "viewers": ["user:demo"]
+  }
+}

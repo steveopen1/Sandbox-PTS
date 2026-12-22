@@ -1,0 +1,49 @@
+{
+  "schema": "artex.vuln.found/v1",
+  "event_id": "0c0ffee0-0000-4000-8000-0000000000b0",
+  "occurred_at": "2026-12-16T12:00:00Z",
+  "trace_id": "b0b0c1c2d3e4f506",
+  "target": {
+    "asset_id": "demo-web-01",
+    "url": "http://demo.internal:8080/login",
+    "ip": "10.20.30.40",
+    "port": 8080,
+    "protocol": "http",
+    "scope_id": "scope-2026-q4-demo"
+  },
+  "vulnerability": {
+    "title": "Kali sandbox demo: one-click Burp Suite",
+    "cwe": "CWE-79",
+    "severity": "medium",
+    "cvss": 6.1,
+    "summary": "Exercises the Kali desktop template and the sandbox tool catalog (GET /tools, {\"type\":\"tool\"} action): launch Burp Suite, accept the EULA, pick Community Edition."
+  },
+  "evidence": [],
+  "repro_hint": {
+    "goal": "Launch Burp Suite with one action and bring it to its main window on the Kali desktop.",
+    "preconditions": [],
+    "candidate_steps": [
+      { "type": "tool", "tool": "burpsuite", "thought": "One-click launch Burp Suite from the sandbox tool catalog." },
+      { "type": "wait", "ms": 5000 },
+      { "type": "click", "x": 797, "y": 602, "thought": "Accept the Burp Suite EULA (I Accept button of the first-run dialog)." },
+      { "type": "wait", "ms": 6000 },
+      { "type": "click", "x": 577, "y": 693, "thought": "Choose 'Continue with Burp Suite Community Edition'." },
+      { "type": "wait", "ms": 12000 },
+      { "type": "done", "verdict": "reproduced", "confidence": 0.7, "summary": "Burp Suite Community main window is open inside the Kali desktop sandbox." }
+    ],
+    "success_criteria": ["Burp Suite Community main window (Proxy/Intruder/Repeater tabs) is visible on the desktop"]
+  },
+  "callback": {
+    "url": "http://artex.internal/api/repro/callback",
+    "headers": {}
+  },
+  "policy": {
+    "max_steps": 12,
+    "timeout_s": 300,
+    "require_approval": false,
+    "allow_egress": [],
+    "keep_sandbox_s": 120,
+    "viewers": ["user:demo"],
+    "template": "kali"
+  }
+}

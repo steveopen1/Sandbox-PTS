@@ -1,0 +1,149 @@
+name: artex-repro
+
+services:
+  nats:
+    image: nats:2.10-alpine
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes:
+      - nats-data:/data
+    networks: [edge]
+    restart: unless-stopped
+
+  gateway:
+    build: ./services
+    command: ["uvicorn", "gateway.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      NATS_URL: nats://nats:4222
+      GATEWAY_URL: http://gateway:8080
+      SANDBOX_SERVICE_URL: http://sandbox-service:8090
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-dev-ingest-key}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      VIEW_TOKEN_SECRET: ${VIEW_TOKEN_SECRET:-dev-view-token-secret}
+      CALLBACK_SECRET: ${CALLBACK_SECRET:-dev-callback-secret}
+      DB_PATH: /data/artex.db
+      EVIDENCE_DIR: /evidence
+      WEB_DIR: /web
+      DEMO_MODE: ${DEMO_MODE:-0}
+      DEMO_CALLBACK_URL: http://gateway:8080/api/v1/demo/callback-sink
+      SANDBOX_VNC_PORT: "6080"
+      # §13.40 只读观看端点（x11vnc -viewonly 5901 + websockify 6081）：实时画面与分享链接走这里
+      SANDBOX_VIEW_VNC_PORT: "6081"
+      SANDBOX_TEMPLATE: ${SANDBOX_TEMPLATE:-default}
+      # §13.38 沙箱存活策略：对话调试 / 手动沙箱默认存活 7 天，续期重置为 7 天；
+      # 并发上限（SANDBOX_MAX_ACTIVE）满时自动回收空闲 ≥ 该秒数的沙箱腾位。
+      PLAYGROUND_TTL_S: ${PLAYGROUND_TTL_S:-604800}
+      PLAYGROUND_TTL_MAX_S: ${PLAYGROUND_TTL_MAX_S:-604800}
+      PLAYGROUND_RECLAIM_IDLE_S: ${PLAYGROUND_RECLAIM_IDLE_S:-1800}
+      # Planner / LLM: the admin playground runs Cua's ComputerAgent inside the gateway.
+      PLANNER: ${PLANNER:-auto}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-chat}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-0}
+      LLM_USER_AGENT: ${LLM_USER_AGENT:-artex-repro-agent/1.0}
+      LLM_SESSION_HEADER: ${LLM_SESSION_HEADER:-}
+      LLM_PROFILES_B64: ${LLM_PROFILES_B64:-}
+      # Cua SDK: the sandbox already runs cua-spacesd; never download/exec the cua CLI inside
+      # the gateway (a synchronous 96MB download would block the event loop).
+      CUA_CLI_BINARY: /bin/true
+      CUA_TELEMETRY: "0"
+      DO_NOT_TRACK: "1"
+      # ALKAID login sharing key (read-only mount). See alkaid_session() in
+      # services/gateway/app.py and docs in the ALKAID SSO section of README.
+      ALKAID_JWT_KEY_FILE: /run/secrets/alkaid_jwt.key
+    volumes:
+      - artex-data:/data
+      - artex-evidence:/evidence
+      - ./web:/web:ro
+      - ${ALKAID_JWT_KEY_HOST_FILE:-./secrets/alkaid_jwt.key}:/run/secrets/alkaid_jwt.key:ro
+    ports:
+      - "${GATEWAY_BIND:-0.0.0.0}:${GATEWAY_PORT:-8080}:8080"
+    networks: [edge, sandbox-net]
+    depends_on: [nats]
+    restart: unless-stopped
+
+  sandbox-service:
+    build: ./services
+    command: ["uvicorn", "sandbox_service.app:app", "--host", "0.0.0.0", "--port", "8090"]
+    environment:
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      SANDBOX_PROVIDER: docker
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-artex/sandbox-desktop:dev}
+      SANDBOX_IMAGE_MAP: ${SANDBOX_IMAGE_MAP:-}
+      SANDBOX_ALLOWED_IMAGES: ${SANDBOX_ALLOWED_IMAGES:-artex/sandbox-kali:dev,artex/sandbox-desktop:dev}
+      SANDBOX_TOOLS_DIR: ${SANDBOX_TOOLS_DIR:-/opt/sandbox-pts/tools-store}
+      SANDBOX_TOOLS_LOCAL_DIR: ${SANDBOX_TOOLS_DIR:-/opt/sandbox-pts/tools-store}
+      SANDBOX_TEMPLATES_FILE: /data/templates.json
+      SANDBOX_NETWORK: ${SANDBOX_NETWORK:-artex-sandboxes}
+      SANDBOX_CU_PORT: "3211"
+      SANDBOX_VNC_PORT: "6080"
+      SANDBOX_VIEW_VNC_PORT: "6081"
+      SANDBOX_MEM_LIMIT: ${SANDBOX_MEM_LIMIT:-3g}
+      SANDBOX_NANO_CPUS: ${SANDBOX_NANO_CPUS:-3000000000}
+      SANDBOX_SHM_SIZE: ${SANDBOX_SHM_SIZE:-512m}
+      SANDBOX_PIDS_LIMIT: ${SANDBOX_PIDS_LIMIT:-1024}
+      # Concurrency guard (0 = unlimited) and warm pool (idle pre-started containers).
+      SANDBOX_MAX_ACTIVE: ${SANDBOX_MAX_ACTIVE:-0}
+      SANDBOX_POOL_SIZE: ${SANDBOX_POOL_SIZE:-0}
+      SANDBOX_POOL_AGE_S: ${SANDBOX_POOL_AGE_S:-1800}
+      SANDBOX_POOL_TEMPLATE: ${SANDBOX_POOL_TEMPLATE:-}
+    volumes:
+      # Single-node prototype only: the Docker socket is root-equivalent on the host.
+      # Replace this backend with CubeSandbox/OpenSandbox before multi-tenant use.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # template store (name -> image), editable from the admin console
+      - ./data:/data
+      # tools/wordlists store: mounted at the SAME host path inside the container so the admin
+      # API can manage files and the docker daemon can bind-mount it into sandboxes (/opt/tools)
+      - ${SANDBOX_TOOLS_DIR:-/opt/sandbox-pts/tools-store}:${SANDBOX_TOOLS_DIR:-/opt/sandbox-pts/tools-store}
+    networks: [edge, sandbox-net]
+    depends_on: [nats]
+    restart: unless-stopped
+
+  report-agent:
+    build: ./services
+    command: ["python", "-m", "report_agent.worker"]
+    environment:
+      NATS_URL: nats://nats:4222
+      GATEWAY_URL: http://gateway:8080
+      SANDBOX_SERVICE_URL: http://sandbox-service:8090
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      EVIDENCE_DIR: /evidence
+      SANDBOX_PROVIDER: docker
+      SANDBOX_TEMPLATE: ${SANDBOX_TEMPLATE:-default}
+      # cua = official cua-sandbox SDK against cua-spacesd in the sandbox; http = legacy cu_agent.
+      CU_BACKEND: ${CU_BACKEND:-cua}
+      # cua's Python package tries to download its 96 MB CLI from GitHub on import unless
+      # CUA_CLI_BINARY points at an existing file; the SDK path used here never runs the CLI.
+      CUA_CLI_BINARY: /bin/true
+      DO_NOT_TRACK: "1"
+      CUA_TELEMETRY: "0"
+      PLANNER: ${PLANNER:-auto}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-chat}
+      LLM_IMAGE_MAX_WIDTH: ${LLM_IMAGE_MAX_WIDTH:-1024}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-0}
+      LLM_USER_AGENT: ${LLM_USER_AGENT:-artex-repro-agent/1.0}
+      LLM_SESSION_HEADER: ${LLM_SESSION_HEADER:-}
+      LLM_PROFILES_B64: ${LLM_PROFILES_B64:-}
+      KEEP_SANDBOX: ${KEEP_SANDBOX:-0}
+    volumes:
+      - artex-evidence:/evidence
+    networks: [edge, sandbox-net]
+    depends_on: [nats, gateway, sandbox-service]
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  # Sandboxes have no route to the outside world by default. Production runs that
+  # must reach a target go through an egress proxy / CubeSandbox network policy.
+  sandbox-net:
+    name: ${SANDBOX_NETWORK:-artex-sandboxes}
+    internal: true
+
+volumes:
+  nats-data: {}
+  artex-data: {}
+  artex-evidence: {}

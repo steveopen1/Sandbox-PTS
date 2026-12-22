@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fdfeff" />
+    <link rel="icon" type="image/svg+xml" href="/sandbox-pts/favicon.svg" />
+    <script>
+      /* Before first paint: resolve ALKAID's theme_mode cookie (light/dark/system) into the
+         resolved data-theme used by the CSS, matching web/src/scripts/theme-boot.tsx. */
+      (function () {
+        try {
+          var raw = "";
+          document.cookie.split(";").forEach(function (part) {
+            var item = part.trim();
+            if (item.indexOf("theme_mode=") === 0) raw = decodeURIComponent(item.slice(11)).trim().toLowerCase();
+          });
+          var mode = raw === "dark" || raw === "system" ? raw : "light";
+          var resolved =
+            mode === "system"
+              ? window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : mode;
+          var root = document.documentElement;
+          root.setAttribute("data-theme-mode", mode);
+          root.setAttribute("data-theme", resolved);
+          root.setAttribute("data-theme-preset", "abyss");
+          root.classList.toggle("dark", resolved === "dark");
+          root.style.colorScheme = resolved;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", resolved === "dark" ? "#0a0f1a" : "#fdfeff");
+        } catch (e) {}
+      })();
+    </script>
+    <title>Sandbox-PTS 管理台</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

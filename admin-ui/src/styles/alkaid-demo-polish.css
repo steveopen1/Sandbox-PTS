@@ -1,0 +1,71 @@
+/* ============================================================================
+   Customer-facing empty state + first-run guidance.
+   Avoids hollow 0-value doughnut/bar templates on a fresh deployment.
+   ========================================================================== */
+.ak-overview-health-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ak-firstrun {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 2px 2px;
+}
+.ak-firstrun-lead {
+  margin: 0;
+  max-width: 760px;
+  color: var(--ak-secondary-fg);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+.ak-firstrun-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: firstrun-step;
+}
+.ak-firstrun-steps li {
+  position: relative;
+  min-width: 0;
+  padding: 12px 12px 12px 42px;
+  border: 1px solid var(--ak-border);
+  border-radius: 10px;
+  background: var(--ak-accent);
+  color: var(--ak-secondary-fg);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.ak-firstrun-steps li::before {
+  counter-increment: firstrun-step;
+  content: counter(firstrun-step);
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ak-border);
+  border-radius: 50%;
+  background: var(--ak-accent-strong);
+  color: var(--ak-link);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.ak-firstrun-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+@media (max-width: 900px) {
+  .ak-firstrun-steps { grid-template-columns: 1fr; }
+}
+
+html[data-theme="dark"]:root .ak-firstrun-steps li { background: rgba(129, 167, 255, 0.045); }

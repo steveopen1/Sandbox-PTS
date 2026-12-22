@@ -1,0 +1,29 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+secrets/*
+!secrets/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Frontend dependencies and built admin UI
+admin-ui/node_modules/
+admin-ui/dist/
+web/sandbox-pts/
+
+# Large binary fetched separately for the sandbox image
+sandbox/cua/cua-spacesd
+
+# Runtime data / evidence / user uploads
+artifacts/
+tools-store/*
+!tools-store/.gitkeep
+data/*.json
+!data/templates.example.json
+*.sqlite
+*.sqlite3
+*.db

@@ -1,0 +1,115 @@
+/* ============================================================================
+   Conversation debugging — shared UX layer (light + dark).
+   Adds a clear assistant identity, makes copy discoverable, and keeps the
+   chat surface readable without changing data/actions or the server flow.
+   ========================================================================== */
+
+/* The transcript now has a clear two-party rhythm: user bubble on the right,
+   assistant avatar + name above the answer card on the left. */
+.akc-answer { gap: 5px; margin: 2px 0 14px; }
+.akc-answer-head {
+  display: flex; align-items: center; gap: 6px; min-height: 22px;
+  padding: 0 2px; min-width: 0;
+}
+.akc-answer-avatar {
+  width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ak-accent-strong); color: var(--ak-link);
+  font-size: 12px; border: 1px solid var(--ak-border);
+}
+.akc-answer-speaker {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.015em;
+  color: var(--ak-secondary-fg); line-height: 1.2;
+}
+.akc-answer-state {
+  font-size: 10.5px; line-height: 18px; padding: 0 6px; border-radius: 999px;
+  border: 1px solid transparent; font-weight: 500;
+}
+.akc-answer-state.cancel { color: var(--ak-muted-fg); background: var(--ak-accent); border-color: var(--ak-border); }
+.akc-answer-state.error { color: var(--ak-danger); background: rgba(224, 106, 98, 0.10); border-color: rgba(224, 106, 98, 0.26); }
+
+/* Copy was hidden until hover, which made it invisible on touch/recording
+   screenshots and hard to discover. Keep it quiet but always present. */
+.akc-answer-copy { opacity: 0.72; }
+.akc-answer:hover .akc-answer-copy, .akc-answer-copy:focus-visible { opacity: 1; }
+.akc-answer-copy.done { opacity: 1; }
+
+/* Give the turn header a little more breathing room and make the toggle
+   read as an intentional control instead of raw statistics text. */
+.akc-turn { margin: 6px 0 5px; }
+.akc-turn-head { min-height: 30px; }
+.akc-turn-toggle { font-weight: 500; }
+.akc-turn-hint { white-space: nowrap; }
+
+/* Progressive disclosure in the session rail: the next-session template,
+   grouping and egress controls stay one click away behind a compact summary. */
+.akc-rail-caption {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--ak-fg);
+}
+.akc-setup-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 31px;
+  padding: 5px 8px;
+  border: 1px solid var(--ak-border);
+  border-radius: 8px;
+  background: var(--ak-accent);
+  color: var(--ak-secondary-fg);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.akc-setup-toggle:hover { background: var(--ak-accent-strong); border-color: var(--ak-input); }
+.akc-setup-toggle:focus-visible { outline: none; border-color: var(--ak-ring); box-shadow: 0 0 0 2px rgba(129, 167, 255, 0.18); }
+.akc-setup-toggle .lead { color: var(--ak-link); font-size: 12px; flex-shrink: 0; }
+.akc-setup-toggle .t { flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--ak-secondary-fg); }
+.akc-setup-toggle .s {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--ak-muted-fg);
+  font-size: 11px;
+}
+.akc-setup-toggle .chev { flex-shrink: 0; font-size: 10px; color: var(--ak-muted-fg); transition: transform 0.15s ease; }
+.akc-setup-toggle .chev.open { transform: rotate(90deg); }
+.akc-setup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--ak-border);
+  border-radius: 10px;
+  background: var(--ak-accent);
+}
+
+@media (max-width: 700px) {
+  .akc-answer-head { padding-left: 0; }
+}
+
+/* On laptop-width viewports the session header already wraps into a second
+   line. Make that second line read as a deliberate metadata/action row:
+   left aligned under the title instead of a right-aligned orphan fragment. */
+@media (max-width: 1599px) {
+  .akc-head-meta {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 35px;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .akc-answer-copy { transition: none; }
+  .akc-setup-toggle, .akc-setup-toggle .chev { transition: none; }
+}

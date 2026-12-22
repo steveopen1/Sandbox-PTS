@@ -1,0 +1,121 @@
+/* ============================================================================
+   ALKAID icon / control alignment for the dark Abyss theme.
+   Reference (live ALKAID /dashboard, dark):
+     • Lucide 14–16px outline icons, 2px stroke, monochrome muted foreground
+     • KPI metrics: bare icon beside the label, no colored tile, square card
+     • Chart cards: bare small icon beside title, square inner card
+     • Active sidebar item: filled cool-blue row, no border, white icon + text
+     • Active top module: filled navy-blue pill, neutral light icon
+   ========================================================================== */
+
+/* Shared Lucide compat wrapper (both themes): old CSS controls font-size on
+   `.anticon`; the SVG uses 1em so it follows those rules. */
+.lucide-compat { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; }
+.lucide-compat > svg { display: block; width: 1em; height: 1em; }
+.lucide-spin > svg { animation: lucide-icon-spin 0.9s linear infinite; }
+@keyframes lucide-icon-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lucide-spin > svg { animation: none; } }
+
+html[data-theme="dark"]:root .ak-kpi,
+html[data-theme="dark"]:root .ak-card,
+html[data-theme="dark"]:root .ak-tpl-card,
+html[data-theme="dark"]:root .ak-stat {
+  /* ALKAID's live dark dashboard uses crisp square data cards; the outer
+     glass rail/panel keeps its larger radius. */
+  border-radius: 0;
+}
+
+/* KPI icons: ALKAID has a bare line glyph, same muted color as the label.
+   Remove the colorful tile/border/gradient that made Sandbox look like a
+   different design system. */
+html[data-theme="dark"]:root .ak-kpi-top { gap: 6px; }
+html[data-theme="dark"]:root .ak-kpi-label { font-weight: 500; }
+html[data-theme="dark"]:root .ak-kpi-ico {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ak-muted-fg) !important;
+  font-size: 14px;
+}
+html[data-theme="dark"]:root .ak-kpi-ico.ok,
+html[data-theme="dark"]:root .ak-kpi-ico.warn,
+html[data-theme="dark"]:root .ak-kpi-ico.bad { color: var(--ak-muted-fg) !important; }
+
+/* Card titles use the same bare Lucide glyph as ALKAID section headers. */
+html[data-theme="dark"]:root .ak-card-ico {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ak-muted-fg);
+  font-size: 14px;
+}
+html[data-theme="dark"]:root .ak-card-ico .anticon,
+html[data-theme="dark"]:root .ak-kpi-ico .anticon { color: inherit; font-size: inherit; }
+html[data-theme="dark"]:root .ak-card-title { gap: 6px; }
+
+/* Top module nav: reference active pill is a solid dark-blue fill without the
+   bright outline/blue icon used by the old skin. */
+html[data-theme="dark"]:root .ak-mod {
+  gap: 6px;
+  height: 36px;
+  border-radius: 9px;
+  padding: 0 12px;
+  color: #aeb7c6;
+}
+html[data-theme="dark"]:root .ak-mod .anticon { color: #9aa6b8; font-size: 16px; }
+html[data-theme="dark"]:root .ak-mod:hover { background: rgba(129, 167, 255, 0.075); color: #f1f4fa; }
+html[data-theme="dark"]:root .ak-mod:hover .anticon { color: #e4ebf5; }
+html[data-theme="dark"]:root .ak-mod.on {
+  border-color: transparent;
+  background: rgba(129, 167, 255, 0.095);
+  box-shadow: none;
+  color: #f3f6fc;
+  font-weight: 500;
+}
+html[data-theme="dark"]:root .ak-mod.on .anticon { color: #e7edf7; }
+
+/* Left rail: reference active row is a filled rounded rectangle, no border,
+   white icon/text, and a thicker soft-blue indicator bar. */
+html[data-theme="dark"]:root .ak-nav-item {
+  height: 36px;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0 10px;
+  color: #9da9ba;
+}
+html[data-theme="dark"]:root .ak-nav-item .anticon { color: #8f9cb0; font-size: 16px; }
+html[data-theme="dark"]:root .ak-nav-item:hover { background: rgba(129, 167, 255, 0.065); color: #eef2f8; }
+html[data-theme="dark"]:root .ak-nav-item:hover .anticon { color: #e1e8f3; }
+html[data-theme="dark"]:root .ak-nav-item.on {
+  border-color: transparent;
+  background: rgba(129, 167, 255, 0.095);
+  box-shadow: none;
+  color: #f4f7fc;
+  font-weight: 500;
+}
+html[data-theme="dark"]:root .ak-nav-item.on .anticon { color: #ffffff; }
+html[data-theme="dark"]:root .ak-nav-item.on::before {
+  left: 4px;
+  width: 3px;
+  height: 20px;
+  background: #9dc0ff;
+  box-shadow: none;
+}
+
+/* All buttons now inherit monochrome Lucide glyphs; avoid the old blue icon
+   accents that competed with labels. */
+html[data-theme="dark"]:root .ak-btn .anticon { color: inherit; font-size: 14px; }
+html[data-theme="dark"]:root .ak-btn--outline .anticon { color: inherit; }
+
+/* Small consistency details for panel controls. */
+html[data-theme="dark"]:root .ak-topnav-right .ak-btn--ghost { color: #aab5c6; }
+html[data-theme="dark"]:root .ak-topnav-right .ak-btn--ghost:hover { color: #f1f4fa; }
+html[data-theme="dark"]:root .ak-pageheader h1 { font-weight: 600; }
+html[data-theme="dark"]:root .ak-pageheader .ak-live .ak-dot { box-shadow: 0 0 0 3px rgba(124, 191, 128, 0.09); }

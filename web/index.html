@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArTex Repro Console</title>
+<style>
+  :root { --bg:#0b0f14; --panel:#111821; --line:#1c2632; --text:#d7dee8; --muted:#7b8a9c; --accent:#3b82f6; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font: 13px/1.5 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; gap:10px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0 12px 0 0; font-weight:600; }
+  input, button { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:5px 10px; }
+  button { cursor:pointer; }
+  button:hover { border-color:#33455c; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.primary { background:#1d4ed8; border-color:#1d4ed8; }
+  button.ghost { background:transparent; }
+  #hint { color:#93c5fd; }
+  main { display:grid; grid-template-columns: 360px 1fr; height: calc(100% - 53px); }
+  aside { border-right:1px solid var(--line); overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; position:sticky; top:0; background:var(--bg); }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:#0f1620; }
+  tbody tr.sel { background:#132033; }
+  .sub { color:var(--muted); font-size:11px; word-break:break-all; }
+  .chip { display:inline-block; padding:1px 7px; border-radius:9px; background:#1c2632; font-size:11px; }
+  .st-delivered, .st-completed { background:#14532d; }
+  .st-failed, .st-delivery_failed, .st-timeout { background:#7f1d1d; }
+  .st-reproducing, .st-provisioning, .st-reporting, .st-queued, .st-delivery_pending { background:#1e3a8a; }
+  #detail { overflow:auto; padding:14px 18px; }
+  #empty { color:var(--muted); padding:40px 10px; }
+  .bar { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:10px; }
+  .bar .actions { display:flex; gap:8px; }
+  .grid { display:grid; grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.2fr); gap:18px; }
+  h3 { font-size:12px; color:var(--muted); font-weight:500; margin:14px 0 6px; text-transform:uppercase; letter-spacing:.04em; }
+  #timeline { display:flex; flex-direction:column; gap:10px; }
+  .step { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--panel); }
+  .step-head { display:flex; gap:8px; align-items:center; margin-bottom:4px; }
+  .seq { color:#93c5fd; font-weight:600; }
+  .thought { margin:4px 0; }
+  pre { margin:6px 0 0; padding:8px; background:#0a1017; border:1px solid var(--line); border-radius:6px; overflow:auto; font-size:12px; max-height:220px; white-space:pre-wrap; word-break:break-word; }
+  .step img { display:block; margin-top:6px; max-width:100%; border:1px solid var(--line); border-radius:6px; }
+  #desktop { width:100%; height:460px; border:1px solid var(--line); border-radius:8px; background:#000; }
+  #recording { width:100%; border:1px solid var(--line); border-radius:8px; background:#000; display:none; }
+  #recNote { margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ArTex Repro Console</h1>
+  <label>API Key <input id="apiKey" type="password" autocomplete="off" placeholder="GATEWAY_API_KEY"></label>
+  <button id="saveKey">保存</button>
+  <button id="refreshBtn">刷新</button>
+  <button id="demoBtn">触发演示漏洞</button>
+  <span id="hint"></span>
+</header>
+<main>
+  <aside>
+    <table>
+      <thead><tr><th>漏洞 / run</th><th>状态</th><th>结论</th><th>步</th></tr></thead>
+      <tbody id="runsBody"></tbody>
+    </table>
+  </aside>
+  <section id="detail">
+    <div id="empty">选择左侧的运行查看详情；输入 API Key 后点击「刷新」。</div>
+    <div id="detailBody" hidden>
+      <div class="bar">
+        <div>
+          <strong id="runTitle"></strong>
+          <div class="sub" id="runMeta"></div>
+        </div>
+        <div class="actions">
+          <button id="viewBtn" class="primary">观看实时桌面</button>
+          <button id="controlBtn" class="ghost">申请接管</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <h3>复现时间线（SSE）</h3>
+          <div id="timeline"></div>
+        </div>
+        <div>
+          <h3>实时桌面（网关代理的 noVNC）</h3>
+          <iframe id="desktop" title="sandbox desktop"></iframe>
+          <h3>复现录屏（事后回放）</h3>
+          <video id="recording" controls preload="metadata" playsinline></video>
+          <div id="recNote" class="sub">复现运行的全程桌面录屏会在运行结束时生成（MP4 / H.264）。</div>
+          <h3>回传结果</h3>
+          <pre id="resultBox">（尚未返回）</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let apiKey = localStorage.getItem("artex_api_key") || "";
+  let currentRun = null;
+  let source = null;
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function toast(message) {
+    $("hint").textContent = message;
+    setTimeout(() => { if ($("hint").textContent === message) $("hint").textContent = ""; }, 4000);
+  }
+  async function api(path, options) {
+    const opts = Object.assign({}, options || {});
+    opts.headers = Object.assign({}, opts.headers || {}, { "X-API-Key": apiKey });
+    if (opts.body && typeof opts.body !== "string") {
+      opts.body = JSON.stringify(opts.body);
+      opts.headers["Content-Type"] = "application/json";
+    }
+    const resp = await fetch(path, opts);
+    if (!resp.ok) throw new Error(resp.status + " " + (await resp.text()));
+    const ct = resp.headers.get("content-type") || "";
+    return ct.includes("json") ? resp.json() : resp.text();
+  }
+
+  async function loadRuns(selectId) {
+    const runs = await api("/api/v1/runs");
+    const body = $("runsBody");
+    body.innerHTML = "";
+    for (const r of runs) {
+      const tr = document.createElement("tr");
+      if (r.run_id === (selectId || currentRun)) tr.className = "sel";
+      tr.innerHTML = `<td><div>${esc(r.title || r.run_id)}</div><div class="sub">${esc(r.run_id)}</div></td>
+        <td><span class="chip st-${esc(r.status)}">${esc(r.status)}</span></td>
+        <td>${esc(r.outcome || "")}</td><td>${r.steps}</td>`;
+      tr.onclick = () => selectRun(r.run_id);
+      body.appendChild(tr);
+    }
+    if (selectId) await selectRun(selectId);
+  }
+
+  function appendStep(step) {
+    const tl = $("timeline");
+    const placeholder = tl.querySelector(".placeholder");
+    if (placeholder) placeholder.remove();
+    const div = document.createElement("div");
+    div.className = "step";
+    const actions = (step.actions || []).map((a) => JSON.stringify(a)).join("\n");
+    const shot = step.screenshot && step.screenshot.file
+      ? `<img loading="lazy" alt="step ${esc(step.seq)}" src="/api/v1/runs/${encodeURIComponent(currentRun)}/evidence/${encodeURIComponent(step.screenshot.file)}?api_key=${encodeURIComponent(apiKey)}">`
+      : "";
+    const note = step.thought || step.caption;
+    div.innerHTML = `<div class="step-head"><span class="seq">#${esc(step.seq)}</span><span class="sub">${esc(step.at || "")}</span></div>
+      ${note ? `<div class="thought">${esc(note)}</div>` : ""}
+      ${actions ? `<pre>${esc(actions)}</pre>` : ""}
+      ${shot}`;
+    tl.appendChild(div);
+  }
+
+  function renderRun(run) {
+    currentRun = run.run_id;
+    $("runTitle").textContent = (run.vulnerability && run.vulnerability.title) || run.run_id;
+    const target = run.target ? (run.target.url || run.target.ip || "") : "";
+    $("runMeta").textContent = `${run.run_id} · ${run.status}${run.outcome ? " / " + run.outcome : ""} · ${target}`;
+    const tl = $("timeline");
+    tl.innerHTML = "";
+    if (!run.steps || run.steps.length === 0) {
+      tl.innerHTML = '<div class="sub placeholder">等待 Report Agent 上报步骤…</div>';
+    } else {
+      run.steps.forEach(appendStep);
+    }
+    $("resultBox").textContent = run.result ? JSON.stringify(run.result, null, 2) : "（尚未返回）";
+    const rec = run.artifacts && run.artifacts.recording;
+    const video = $("recording");
+    if (rec && rec.file) {
+      const src = `/api/v1/runs/${encodeURIComponent(run.run_id)}/evidence/${encodeURIComponent(rec.file)}?api_key=${encodeURIComponent(apiKey)}`;
+      if (video.getAttribute("src") !== src) video.src = src;
+      video.style.display = "block";
+      const mb = ((rec.bytes || 0) / 1048576).toFixed(1);
+      $("recNote").textContent = `录屏 ${rec.duration_s ?? "?"}s · ${mb} MB · ${rec.fps || "?"} fps · sha256 ${String(rec.sha256 || "").slice(0, 12)}…（可在时间线上对照每一步）`;
+    } else {
+      video.removeAttribute("src");
+      video.style.display = "none";
+      $("recNote").textContent = ["provisioning", "reproducing", "reporting"].includes(run.status)
+        ? "录屏进行中，运行结束后可在这里回放。"
+        : "本 run 没有录屏产物。";
+    }
+    const live = Boolean(run.sandbox) && ["provisioning", "reproducing", "reporting", "completed", "delivery_pending", "delivered"].includes(run.status);
+    $("viewBtn").disabled = !live;
+    $("controlBtn").disabled = !live;
+  }
+
+  async function selectRun(runId) {
+    currentRun = runId;
+    if (source) { source.close(); source = null; }
+    $("empty").hidden = true;
+    $("detailBody").hidden = false;
+    $("desktop").src = "about:blank";
+    const run = await api(`/api/v1/runs/${encodeURIComponent(runId)}`);
+    renderRun(run);
+    source = new EventSource(`/api/v1/runs/${encodeURIComponent(runId)}/events?api_key=${encodeURIComponent(apiKey)}`);
+    source.addEventListener("step", (event) => appendStep(JSON.parse(event.data)));
+    source.addEventListener("run", async () => {
+      try { renderRun(await api(`/api/v1/runs/${encodeURIComponent(runId)}`)); } catch (e) { /* transient */ }
+    });
+  }
+
+  async function openView(mode) {
+    if (!currentRun) return;
+    try {
+      const tok = await api(`/api/v1/runs/${encodeURIComponent(currentRun)}/view-token`, { method: "POST", body: { mode, ttl_s: 600 } });
+      $("desktop").src = tok.view_url;
+      toast(`${mode === "control" ? "接管" : "只读观看"}链接已生成（${tok.expires_in}s 有效）`);
+    } catch (e) {
+      toast("无法打开桌面: " + e.message);
+    }
+  }
+
+  $("saveKey").onclick = () => {
+    apiKey = $("apiKey").value.trim();
+    localStorage.setItem("artex_api_key", apiKey);
+    toast("已保存");
+    loadRuns().catch((e) => toast(e.message));
+  };
+  $("refreshBtn").onclick = () => loadRuns().catch((e) => toast(e.message));
+  $("demoBtn").onclick = async () => {
+    try {
+      const r = await api("/api/v1/demo/vulns", { method: "POST", body: {} });
+      toast("已创建演示运行 " + r.run_id);
+      await loadRuns(r.run_id);
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+  $("viewBtn").onclick = () => openView("view");
+  $("controlBtn").onclick = () => openView("control");
+
+  $("apiKey").value = apiKey;
+  if (apiKey) loadRuns().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

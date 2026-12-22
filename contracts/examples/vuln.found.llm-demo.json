@@ -1,0 +1,45 @@
+{
+  "schema": "artex.vuln.found/v1",
+  "event_id": "0c0ffee0-0000-4000-8000-0000000000a1",
+  "occurred_at": "2026-12-17T02:30:00Z",
+  "trace_id": "7d1e5b9a3c2f4e80",
+  "target": {
+    "asset_id": "demo-web-01",
+    "url": "http://demo.internal:8080/search?q=marker",
+    "ip": "10.20.30.40",
+    "port": 8080,
+    "protocol": "http",
+    "scope_id": "scope-2026-q4-demo"
+  },
+  "vulnerability": {
+    "title": "Reflected XSS in search parameter",
+    "cwe": "CWE-79",
+    "severity": "medium",
+    "cvss": 6.1,
+    "summary": "The 'q' parameter is reflected unescaped into the result page. In this demo the target is not reachable from the sandbox; the planner is asked to produce on-screen evidence that it can operate the desktop end to end."
+  },
+  "evidence": [
+    { "kind": "http_exchange", "ref": "s3://artex-evidence/findings/0c0ffee0/request.http" }
+  ],
+  "repro_hint": {
+    "goal": "Open a visible terminal on the desktop, run the command `echo LLM-REPRO-OK-9c41` in it, and confirm that the terminal window shows the marker text LLM-REPRO-OK-9c41.",
+    "preconditions": [],
+    "success_criteria": ["A terminal window visibly showing LLM-REPRO-OK-9c41 appears in the final screenshot"],
+    "credentials_ref": ""
+  },
+  "callback": {
+    "url": "http://gateway:8080/api/v1/demo/callback-sink",
+    "headers": { "X-LLM-Demo": "1" }
+  },
+  "policy": {
+    "max_steps": 12,
+    "timeout_s": 420,
+    "require_approval": false,
+    "allow_egress": [],
+    "keep_sandbox_s": 0,
+    "viewers": ["user:demo"],
+    "template": "default",
+    "record": true,
+    "record_fps": 8
+  }
+}

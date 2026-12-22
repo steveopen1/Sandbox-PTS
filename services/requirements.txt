@@ -1,0 +1,23 @@
+fastapi>=0.111,<1
+uvicorn[standard]>=0.30,<1
+httpx>=0.27,<1
+nats-py>=2.7,<3
+pydantic>=2.7,<3
+python-multipart>=0.0.9,<1
+docker>=7.0,<8
+websockets>=12,<15
+pillow>=10,<12
+# Cua Computer Use SDK (cua-spacesd client). Tested: cua 0.31.22 / cua-sandbox 0.10.2.
+cua==0.31.22
+cua-sandbox==0.10.2
+# Cua's official agent loop (ComputerAgent + SandboxHandler) used with PLANNER=computer_agent.
+# cua[agent] -> cua-agent[cloud] (litellm, qwen-agent, qwen-vl-utils for the catch-all generic_vlm loop).
+cua[agent]>=0.8.0
+# undeclared deps of qwen_agent's import chain and qwen_vl_utils (smart_resize)
+numpy
+json5
+soundfile
+python-dateutil
+# Pinned to match the qwen fncall prompt shipped with qwen-agent pulled by cua[agent]
+qwen-agent
+qwen-vl-utils

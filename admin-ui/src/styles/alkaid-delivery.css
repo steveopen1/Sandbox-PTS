@@ -1,0 +1,57 @@
+/* ============================================================================
+   Customer-delivery polish (shown in both themes).
+   Responsive dashboard balance, supported diagnostic disclosure and
+   non-wrapping operational tables. No theme-specific palette changes.
+   ========================================================================== */
+
+/* ── Overview: balanced KPI deck on laptop widths ─────────────────────────── */
+.ak-overview-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1750px) {
+  .ak-overview-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 820px) {
+  .ak-overview-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .ak-overview-kpis { grid-template-columns: 1fr; }
+}
+
+/* Technical details stay available to administrators, but moved below the
+   human-readable service status and collapsed by default. */
+.ak-overview-diag {
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ak-border);
+}
+.ak-overview-diag > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 12px;
+  color: var(--ak-muted-fg);
+  cursor: pointer;
+  user-select: none;
+}
+.ak-overview-diag > summary:hover { color: var(--ak-fg); }
+.ak-overview-diag[open] { padding: 10px 12px; border: 1px solid var(--ak-border); border-radius: 10px; background: var(--ak-accent); }
+.ak-overview-diag[open] > summary { margin-bottom: 8px; color: var(--ak-secondary-fg); }
+.ak-overview-diag .ak-kv { gap: 6px 10px; font-size: 12px; grid-template-columns: 92px minmax(0, 1fr); }
+
+/* ── Sandbox instances: readable IDs/countdowns/actions ───────────────────── */
+.ak-sbx-nowrap { white-space: nowrap; }
+.ak-sbx-actions { flex-wrap: nowrap !important; }
+.ak-sbx-actions .ak-btn { flex-shrink: 0; white-space: nowrap; }
+.ak-sbx-split .ak-table td { vertical-align: middle; }
+
+@media (min-width: 1751px) {
+  /* On wide screens the list is the primary task; the capacity card is secondary. */
+  .ak-sbx-split { grid-template-columns: minmax(0, 1.8fr) minmax(280px, 0.85fr); }
+}
+@media (max-width: 1750px) {
+  /* Below desktop-wide widths stack them so no column has to wrap IDs/actions. */
+  .ak-sbx-split { grid-template-columns: 1fr; }
+}
+
+/* Audit details are summaries first; the full payload stays discoverable. */
+.ak-detail-line { overflow-wrap: anywhere; }

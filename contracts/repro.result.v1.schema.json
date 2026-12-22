@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://artex.local/schemas/repro.result.v1.json",
+  "title": "artex.repro.completed/v1",
+  "description": "Report Agent -> Artex: structured result of a reproduction run, delivered over the event bus and by signed HTTP callback.",
+  "type": "object",
+  "required": ["schema", "event_id", "run_id", "status", "steps"],
+  "properties": {
+    "schema": { "const": "artex.repro.completed/v1" },
+    "event_id": { "type": "string" },
+    "run_id": { "type": "string" },
+    "vuln_event_id": { "type": "string" },
+    "trace_id": { "type": "string" },
+    "status": { "enum": ["reproduced", "not_reproduced", "inconclusive", "error", "timeout"] },
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "summary": { "type": ["string", "null"] },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": { "type": "integer" },
+          "thought": { "type": ["string", "null"] },
+          "actions": { "type": "array", "items": { "type": "object" } },
+          "results": { "type": "array", "items": { "type": "object" } },
+          "caption": { "type": ["string", "null"] },
+          "screenshot": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string" },
+              "sha256": { "type": "string" }
+            }
+          },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "uri", "sha256"],
+        "properties": {
+          "kind": { "type": "string", "examples": ["screenshot", "exec_output", "recording"] },
+          "uri": { "type": "string", "description": "evidence://runs/{run_id}/{file} resolved by the gateway, or an object-store URI." },
+          "sha256": { "type": "string" },
+          "step": { "type": "integer" },
+          "caption": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "description": "Deliverable artifacts of the run; the recording is a full-desktop MP4/H.264 capture started with the sandbox and finalized before teardown.",
+      "properties": {
+        "recording": {
+          "type": ["object", "null"],
+          "properties": {
+            "kind": { "const": "recording" },
+            "file": { "type": "string", "examples": ["recording.mp4"] },
+            "uri": { "type": "string" },
+            "mime": { "type": "string" },
+            "sha256": { "type": "string" },
+            "bytes": { "type": "integer" },
+            "duration_s": { "type": ["number", "null"] },
+            "fps": { "type": "integer" },
+            "wall_s": { "type": ["number", "null"] }
+          }
+        }
+      }
+    },
+    "poc": {
+      "type": "object",
+      "properties": {
+        "script_ref": { "type": ["string", "null"] },
+        "commands": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "env": { "type": "object", "description": "Sandbox environment fingerprint (template, os, kernel, screen, tool versions, fingerprint hash)." },
+    "timing": {
+      "type": "object",
+      "properties": {
+        "started_at": { "type": "string" },
+        "ended_at": { "type": "string" },
+        "steps": { "type": "integer" },
+        "elapsed_s": { "type": "number" }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

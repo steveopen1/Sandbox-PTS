@@ -1,0 +1,15 @@
+{
+  "default": "default",
+  "templates": [
+    {
+      "name": "default",
+      "image": "artex/sandbox-desktop:dev",
+      "description": "Lightweight Debian desktop for general reproduction"
+    },
+    {
+      "name": "kali",
+      "image": "artex/sandbox-kali:dev",
+      "description": "Kali desktop with a web security toolset"
+    }
+  ]
+}

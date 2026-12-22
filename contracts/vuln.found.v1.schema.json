@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://artex.local/schemas/vuln.found.v1.json",
+  "title": "artex.vuln.found/v1",
+  "description": "Artex -> Report Agent: a vulnerability finding that should be reproduced inside an isolated desktop sandbox.",
+  "type": "object",
+  "required": ["schema", "event_id", "vulnerability"],
+  "properties": {
+    "schema": { "const": "artex.vuln.found/v1" },
+    "event_id": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Globally unique id. Used as the idempotency key by the gateway and as Nats-Msg-Id for JetStream deduplication."
+    },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "trace_id": { "type": "string", "description": "Propagated through every event, log line and result." },
+    "target": {
+      "type": "object",
+      "properties": {
+        "asset_id": { "type": "string" },
+        "url": { "type": "string" },
+        "ip": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "protocol": { "type": "string" },
+        "scope_id": { "type": "string", "description": "Authorization scope the target belongs to." }
+      }
+    },
+    "vulnerability": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string" },
+        "cwe": { "type": "string" },
+        "severity": { "enum": ["info", "low", "medium", "high", "critical"] },
+        "cvss": { "type": "number", "minimum": 0, "maximum": 10 },
+        "summary": { "type": "string" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "examples": ["http_exchange", "payload", "log", "file"] },
+          "ref": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "bootstrap": {
+      "type": "object",
+      "description": "Optional sandbox-side setup executed by report-agent before planning starts. Used when the reported target is unreachable from the isolated sandbox (default: no egress) or must not be touched: ship a small local replica of the vulnerable endpoint and start it here.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "content_b64"],
+            "properties": {
+              "path": { "type": "string" },
+              "content_b64": { "type": "string", "description": "File content, base64-encoded." }
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Shell commands run inside the sandbox; long-running services must detach (setsid -f ... > log 2>&1 < /dev/null)."
+        },
+        "command_timeout_s": { "type": "integer", "minimum": 1, "default": 30 },
+        "ready_cmd": { "type": "string", "description": "Optional probe polled until it exits 0 before planning starts." },
+        "ready_timeout_s": { "type": "integer", "minimum": 1, "default": 15 }
+      }
+    },
+    "repro_hint": {
+      "type": "object",
+      "properties": {
+        "goal": { "type": "string", "description": "One sentence describing what must be visibly demonstrated." },
+        "preconditions": { "type": "array", "items": { "type": "string" } },
+        "candidate_steps": {
+          "type": "array",
+          "items": {},
+          "description": "Optional scripted action sequence for the deterministic (non-LLM) planner. Each item is a computer-use action object, e.g. {\"type\":\"click\",\"x\":10,\"y\":20}."
+        },
+        "success_criteria": { "type": "array", "items": { "type": "string" } },
+        "credentials_ref": { "type": "string", "description": "Opaque secret reference resolved at run time (never the secret itself)." }
+      }
+    },
+    "callback": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string" },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "max_steps": { "type": "integer", "minimum": 1, "default": 30 },
+        "timeout_s": { "type": "integer", "minimum": 30, "default": 600 },
+        "require_approval": { "type": "boolean", "default": false },
+        "allow_egress": { "type": "array", "items": { "type": "string" } },
+        "keep_sandbox_s": { "type": "integer", "minimum": 0, "default": 0 },
+        "viewers": { "type": "array", "items": { "type": "string" } },
+        "template": { "type": ["string", "null"], "description": "Sandbox template/image selector, e.g. 'kali' or 'default'." },
+        "record": { "type": "boolean", "default": true, "description": "Record the whole desktop session to MP4 for post-hoc replay." },
+        "record_fps": { "type": "integer", "minimum": 1, "maximum": 30, "default": 8 }
+      }
+    }
+  }
+}
