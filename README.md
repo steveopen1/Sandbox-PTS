@@ -44,6 +44,36 @@ Sandbox-PTS gateway ── report-agent ── isolated Docker desktop sandbox
 - **管理台**：概览、模板/镜像、工具库、沙箱、运行、审计与暗/亮主题。
 - **SSO 配套**：挂载 ALKAID 的 `jwt.key` 后，同源 `/sandbox-pts/` 控制台沿用 ALKAID 登录态。
 
+## 价值场景：让桌面复现成为可看见的证据
+
+> 下面三张图来自一次**真实的临时 Kali 演示会话**：任务只在隔离沙箱内执行只读打印命令，演示后临时会话、沙箱与测试审计均已删除。对话截图中的容量数字为展示过滤的合成值，不包含真实客户、目标或业务记录。
+
+### 1. 一句自然语言指令，Sandbox 助手直接操控 Kali
+
+操作者只描述目标；ComputerAgent 自己打开 Terminal、输入命令、观察屏幕并回报结果。
+
+<p align="center">
+  <a href="docs/images/demo-kali-control-chat.png"><img src="docs/images/demo-kali-control-chat.png" alt="Sandbox-PTS 对话操控真实 Kali 桌面（临时演示会话）" width="100%"></a>
+</p>
+
+### 2. 每一步都有可追溯的桌面截图证据
+
+同一次临时 Kali 会话第9步由 CUA 回传的真实桌面截图：终端中可见 `printf 'SANDBOX-PTS DEMO READY\n'` 的执行结果，命令与回显保留在屏幕上。不是文字日志，而是用户能直接核验的桌面证据。
+
+<p align="center">
+  <a href="docs/images/demo-kali-desktop.png"><img src="docs/images/demo-kali-desktop.png" alt="同一临时 Kali 会话第9步 CUA 回传的真实桌面截图：Terminal 输出 SANDBOX-PTS DEMO READY" width="78%"></a>
+</p>
+
+### 3. 回到 ALKAID 漏洞页，结论/录屏/截图形成闭环
+
+桌面执行结果不是孤立的沙箱录像：ALKAID 漏洞详情的「桌面复现」面板可回放演示录屏、查看已复现结论、耗时/大小、倍速与步骤截图画廊，让“发现漏洞 → 复现成功 → 交付证据”连成一条可审阅链路。
+
+<p align="center">
+  <a href="docs/images/demo-alkaid-repro.png"><img src="docs/images/demo-alkaid-repro.png" alt="ALKAID 漏洞详情页的桌面复现面板：录屏回放、已复现、步骤截图（合成 finding + 真实步骤截图合成的演示回放）" width="100%"></a>
+</p>
+
+> **ALKAID 画面说明**：使用 ALKAID 内置 `NEXT_PUBLIC_MOCK=1` 合成 finding（虚构的 `demo.internal` 目标）在隔离演示环境渲染，不连接生产 ALKAID。录屏为同一次真实 CUA 步骤截图合成的演示回放，仅用于 README 展示；实际部署使用沙箱内 ffmpeg 的真实录屏。
+
 ## 界面预览
 
 > **演示数据声明**：以下截图使用完全合成的演示数据渲染（`rep_demo_*` / `pg-demo-*` / `sha256:demo…` /
