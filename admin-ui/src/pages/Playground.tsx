@@ -1058,9 +1058,9 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
     reloadList();
   };
 
-  /* 新页面接管控制（§13.47 / §13.57）：对话框右侧保持只读观看；接管控制在新标签页进行——
-     向网关要一张 control 令牌（≤1h，仅登录控制台可签），新页面直接进入原生 noVNC 页面。
-     键盘输入、全屏、额外按键与剪贴板均使用 noVNC 自带工具栏；分享链接仍是 view 令牌只读。 */
+  /* 另开原生 noVNC 窗口（§13.47 / §13.57）：对话右侧内嵌桌面已默认使用 control 令牌，
+     可直接操作；这里再提供一个更大的独立页面，便于全屏、额外按键与剪贴板。
+     向网关另签一张 control 令牌（≤1h，仅登录控制台可签）；外部只读分享仍是 view 令牌。 */
   const openControlPage = async () => {
     if (!session) return;
     try {
@@ -1070,7 +1070,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
       );
       const u = basePath(d.view_url);
       window.open(u, "_blank", "noopener");
-      message.success("已在新窗口打开控制桌面：使用 noVNC 自带工具栏操作（全屏、额外按键、剪贴板）；本页保持只读");
+      message.success("已在新窗口打开控制桌面：使用 noVNC 自带工具栏操作（全屏、额外按键、剪贴板）");
     } catch (e: any) {
       message.error(e.message || "打开控制页面失败");
     }
@@ -2214,7 +2214,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
                       <span className="t">
                         {closed
                           ? "历史画面 · 只读（非实时）"
-                          : `实时桌面 · 只读观看${session.sandbox_id ? ` · ${session.sandbox_id}` : ""}`}
+                          : `实时桌面 · 可直接操作${session.sandbox_id ? ` · ${session.sandbox_id}` : ""}`}
                       </span>
                       <span className="r">
                         {closed ? (
@@ -2225,7 +2225,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
                           </Tooltip>
                         ) : (
                           <>
-                            <Tooltip title="在新窗口打开并接管控制（可操作鼠标键盘；本页保持只读观看）">
+                            <Tooltip title="在新窗口打开控制桌面（可操作鼠标键盘）">
                               <button
                                 type="button"
                                 className="akc-iconbtn"
@@ -2243,12 +2243,12 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
                                 <ReloadOutlined />
                               </button>
                             </Tooltip>
-                            <Tooltip title={desktopMax ? "还原大小" : "全屏查看实时桌面"}>
+                            <Tooltip title={desktopMax ? "还原大小" : "全屏查看并操作实时桌面"}>
                               <button
                                 type="button"
                                 className="akc-iconbtn"
                                 onClick={() => setDesktopMax((v) => !v)}
-                                aria-label={desktopMax ? "还原大小" : "全屏查看实时桌面"}
+                                aria-label={desktopMax ? "还原大小" : "全屏查看并操作实时桌面"}
                               >
                                 {desktopMax ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
                               </button>

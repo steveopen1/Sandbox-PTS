@@ -140,11 +140,11 @@ export default function RunsPage({ tick }: { tick: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openLive = async (runId: string) => {
+  const openControl = async (runId: string) => {
     try {
       const d = await api<{ view_url: string }>(`/api/v1/runs/${encodeURIComponent(runId)}/view-token`, {
         method: "POST",
-        json: { mode: "view", ttl_s: 300 },
+        json: { mode: "control", ttl_s: 3600 },
       });
       window.open(basePath(d.view_url), "_blank", "noopener");
     } catch (e: any) {
@@ -355,8 +355,8 @@ export default function RunsPage({ tick }: { tick: number }) {
             <span className="ak-row" style={{ gap: 8 }}>
               <OutcomePill value={detail.outcome} />
               {detail.sandbox?.id ? (
-                <Btn size="xs" title="在新窗口打开只读实时桌面（观看链接随沙箱剩余寿命，最长 7 天）" onClick={() => openLive(detail.run_id)}>
-                  <DesktopOutlined /> 实时桌面
+                <Btn size="xs" title="在新窗口打开可操控桌面（鼠标键盘操作，最长 1 小时，不超过沙箱剩余寿命）" onClick={() => openControl(detail.run_id)}>
+                  <DesktopOutlined /> 控制桌面
                 </Btn>
               ) : null}
             </span>

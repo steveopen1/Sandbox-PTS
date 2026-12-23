@@ -235,7 +235,7 @@ class DemoVulnRequest(BaseModel):
 
 # --------------------------------------------------------------------------- auth helpers
 
-# ALKAID 登录态（HS256 JWT，共享密钥文件默认挂载为 /run/secrets/alkaid_jwt.key）。Cookie 按主机名而非端口作用域，
+# ALKAID 登录态（HS256 JWT，共享密钥文件绑定自宿主 /root/.rt/jwt.key，ALKAID 二进制同目录）。Cookie 按主机名而非端口作用域，
 # 所以同一浏览器登录 ALKAID(:9787) 后，访问网关(:18080) 也带 alkaid_token —— 网关据此直接放行，
 # 控制台在任何入口都不需要再输 API Key（未登录/无密钥文件时仍回退 Key 鉴权）。
 _ALKAID_JWT_CACHE: dict[str, Any] = {}
@@ -1527,19 +1527,21 @@ def _pg_load_sessions() -> None:
                  restored, migrated, n_runs, n_steps)
 
 
-def _pg_view_ttl(s: dict) -> int:
-    """观看令牌有效期与沙箱剩余寿命同步（下限 300 s，上限 PG_TTL_MAX）。
-    沙箱活着令牌就有效，沙箱到期令牌同时失效；续期/重建后新签发的令牌拿到更长的有效期。"""
+def _pg_control_ttl(s: dict) -> int:
+    """管理台会话内嵌桌面控制令牌：上限 1 小时，且不超过沙箱剩余寿命。
+    前端每次轮询/刷新都会拿到新令牌，临近过期时自动换掉 iframe URL。"""
     exp = float(s.get("expires_at") or 0)
-    left = int(exp - time.time()) if exp else PG_TTL_DEFAULT
-    return max(300, min(PG_TTL_MAX, left))
+    left = int(exp - time.time()) if exp else 3600
+    return max(10, min(3600, left))
 
 
 def _pg_public(s: dict) -> dict:
-    # 沙箱已回收的会话不再签发观看令牌：否则界面会拿到一个指向已删除容器的 iframe 地址
+    # 管理台内嵌桌面默认可直接操作：签 control 令牌（≤1h，不越过沙箱寿命）。
+    # 沙箱已回收的会话不再签发令牌：否则界面会拿到一个指向已删除容器的 iframe 地址。
+    # 字段名 view_url 保留兼容；外部只读分享仍走 /api/v1/runs/.../view-token mode=view。
     view_url = None
     if s.get("status") != "closed":
-        token = sign_view_token(s["run_id"], "view", _pg_view_ttl(s), config.VIEW_TOKEN_SECRET)
+        token = sign_view_token(s["run_id"], "control", _pg_control_ttl(s), config.VIEW_TOKEN_SECRET)
         view_url = f"/view/{token}"
     return {"session_id": s["session_id"], "run_id": s["run_id"], "sandbox_id": s["sandbox_id"],
             "template": s["template"], "image": s.get("image", ""), "status": s["status"],
@@ -1872,9 +1874,10 @@ async def pg_renew(sid: str, body: PlaygroundRenew | None = None, actor: str = D
 
 @app.post("/api/admin/playground/sessions/{sid}/control-token")
 async def pg_control_token(sid: str, actor: str = Depends(require_admin)) -> dict:
-    """为已登录的控制台签发会话控制令牌（§13.45）：/view 页面对 control 令牌不加 view_only，
-    WS 代理按令牌 mode 走沙箱控制端点（6080 → x11vnc 5900，可输入）。
-    分享链接仍由 _pg_public 签发 view 令牌，保持只读；control 令牌上限 1 小时，控制台到期前自动续签。"""
+    """为已登录的控制台另签一张会话控制令牌（§13.45）：/view 页面对 control 令牌不加 view_only，
+     WS 代理按令牌 mode 走沙箱控制端点（6080 → x11vnc 5900，可输入）。
+    管理台内嵌桌面也已默认用 control；这里保留给“新窗口打开控制桌面”按钮。
+    control 令牌上限 1 小时；外部 view-token mode=view 的只读分享不受影响。"""
     s = pg_sessions.get(sid)
     if s is None:
         raise HTTPException(status_code=404, detail="session not found")
