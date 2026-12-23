@@ -32,7 +32,6 @@ import {
   PushpinOutlined,
   ReloadOutlined,
   RightOutlined,
-  RobotOutlined,
   SearchOutlined,
   SettingOutlined,
   StopOutlined,
@@ -415,7 +414,7 @@ function AnswerBlock({ m }: { m: PlaygroundMessage }) {
     <div className="akc-answer">
       <div className="akc-answer-head">
         <span className="akc-answer-avatar" aria-hidden="true">
-          <RobotOutlined />
+          <DesktopOutlined />
         </span>
         <span className="akc-answer-speaker">Sandbox 助手</span>
         {cancelled ? <span className="akc-answer-state cancel">已停止</span> : null}
@@ -1969,9 +1968,8 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
         <section className="akc-view">
           {!sid ? (
             <div className="akc-empty-state" style={{ flex: 1, justifyContent: "center" }}>
-              <img className="akc-empty-art" src={basePath("/assets/illustrations/assistant-orb.svg")} alt="" aria-hidden="true" />
               <span className="ico">
-                <RobotOutlined />
+                <DesktopOutlined />
               </span>
               <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ak-fg)" }}>Sandbox-PTS 对话调试</div>
               <div style={{ maxWidth: 560, lineHeight: 1.6, textWrap: "balance" } as React.CSSProperties}>
@@ -1986,7 +1984,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
           ) : (
             <>
               <div className="akc-head">
-                <RobotOutlined className="h-ico" />
+                <DesktopOutlined className="h-ico" />
                 <span className="akc-head-title" title={activeTitle}>
                   {activeTitle}
                 </span>
@@ -2172,11 +2170,10 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
                       ) : null}
                       {messages.length === 0 && !busy ? (
                         <div className="akc-empty-state">
-                          <img className="akc-empty-art" src={basePath("/assets/illustrations/assistant-orb.svg")} alt="" aria-hidden="true" />
                           <span className="ico">
-                            <RobotOutlined />
+                            <DesktopOutlined />
                           </span>
-                          <div>开始和 Sandbox 助手对话</div>
+                          <div>开始一次隔离桌面操作</div>
                           <div className="akc-suggests">
                             {[
                               "查看当前桌面，汇总已打开的窗口与可用工具",
@@ -2291,7 +2288,7 @@ export default function PlaygroundPage({ tick }: { tick: number }) {
                 <div className={closed ? "akc-composer akc-composer--closed" : "akc-composer"}>
                   <div className="akc-strip">
                     <span className="seg" title={limits?.agent ? `Sandbox 助手 · 引擎 ${limits.agent}` : "Sandbox 助手"}>
-                      <RobotOutlined />
+                      <DesktopOutlined />
                       <span className="trunc">Sandbox 助手</span>
                     </span>
                     <span className="sep" />

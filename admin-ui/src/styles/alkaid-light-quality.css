@@ -449,7 +449,7 @@ html[data-theme="light"]:root .ak-firstrun-lead { color: #536e8a; }
 
 /* ── Semantic colour system for metric/card icons ────────────────────────── */
 .ak-firstrun-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; flex: 1; }
-.ak-firstrun-art, .akc-empty-art { display: none; }
+.ak-firstrun-art { display: none; }
 
 html[data-theme="light"]:root .ak-kpi,
 html[data-theme="light"]:root .ak-card {
@@ -537,17 +537,6 @@ html[data-theme="light"]:root .ak-kpi-go { color: var(--tone-fg, #2582e7); opaci
     pointer-events: none;
   }
 }
-html[data-theme="light"]:root .akc-empty-art {
-  display: block;
-  width: 236px;
-  max-width: 55vw;
-  height: auto;
-  margin-bottom: 2px;
-  filter: drop-shadow(0 12px 18px rgba(43, 107, 185, 0.12));
-  user-select: none;
-  pointer-events: none;
-}
-html[data-theme="light"]:root .akc-empty-art + .ico { display: none; }
 
 /* ============================================================================
    Dark theme parity — same semantic icon palette, illustrations, rounded panes
@@ -837,14 +826,3 @@ html[data-theme="dark"]:root .ak-firstrun-lead { color: #9bb4cf; }
     pointer-events: none;
   }
 }
-html[data-theme="dark"]:root .akc-empty-art {
-  display: block;
-  width: 236px;
-  max-width: 55vw;
-  height: auto;
-  margin-bottom: 2px;
-  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.4));
-  user-select: none;
-  pointer-events: none;
-}
-html[data-theme="dark"]:root .akc-empty-art + .ico { display: none; }
