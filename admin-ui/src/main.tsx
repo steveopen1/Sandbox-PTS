@@ -13,6 +13,7 @@ import "./styles/alkaid-model-picker.css";
 import "./styles/alkaid-demo-polish.css";
 import "./styles/alkaid-session-active.css";
 import "./styles/alkaid-light-quality.css";
+import "./styles/alkaid-selection-unify.css";
 import App from "./App";
 import { resolveTheme, watchParentTheme, type ThemeName } from "./theme";
 

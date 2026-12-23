@@ -1,0 +1,127 @@
+/* ============================================================================
+   Unified selection states — aligned with ALKAID
+   ----------------------------------------------------------------------------
+   Loaded last so the older per-theme skins cannot reintroduce bright-blue
+   fills, outlines, glows or gradients on selected items.
+
+   ALKAID reference (light): quiet cool tint, navy text, weight 500, no border,
+   no shadow, neutral indicator bar.
+   ALKAID reference (dark): translucent blue tint, near-white text, weight 500,
+   no border/glow, soft-blue indicator bar.
+
+   Applies to: top modules, rail navigation, chat sessions, model menu options,
+   step filters, pagination, egress toggle, audit chips and AntD select rows.
+   ========================================================================== */
+
+html[data-theme="light"]:root {
+  --ak-sel-bg: #eef4fb;
+  --ak-sel-fg: #1f3d5c;
+  --ak-sel-sub: #58718d;
+  --ak-sel-border: transparent;
+  --ak-sel-shadow: none;
+  --ak-sel-indicator: #8b93a1;
+  --ak-sel-hover: rgba(31, 61, 92, 0.04);
+}
+
+html[data-theme="dark"]:root {
+  --ak-sel-bg: rgba(129, 167, 255, 0.10);
+  --ak-sel-fg: #f1f5fb;
+  --ak-sel-sub: #a9bfd9;
+  --ak-sel-border: transparent;
+  --ak-sel-shadow: none;
+  --ak-sel-indicator: #81a7ff;
+  --ak-sel-hover: rgba(129, 167, 255, 0.055);
+}
+
+/* One surface formula for every selected item. */
+html[data-theme]:root .ak-mod.on,
+html[data-theme]:root .ak-nav-item.on,
+html[data-theme]:root .akc-item.on,
+html[data-theme]:root .akc-llm-option.on,
+html[data-theme]:root .ak-seg button.on,
+html[data-theme]:root .akc-stepfilter button.on,
+html[data-theme]:root .ak-pgbtn.on,
+html[data-theme]:root .akc-egressbtn.on {
+  background: var(--ak-sel-bg);
+  color: var(--ak-sel-fg);
+  border-color: var(--ak-sel-border);
+  box-shadow: var(--ak-sel-shadow);
+  font-weight: 500;
+}
+
+/* The chat header carries an extra `.akc-head-meta` scope in old dark CSS. */
+html[data-theme]:root .akc-head-meta .akc-egressbtn.on {
+  background: var(--ak-sel-bg);
+  color: var(--ak-sel-fg);
+  border-color: var(--ak-sel-border);
+  box-shadow: var(--ak-sel-shadow);
+  font-weight: 500;
+}
+
+html[data-theme]:root .ak-mod.on .anticon,
+html[data-theme]:root .ak-nav-item.on .anticon,
+html[data-theme]:root .akc-egressbtn.on .anticon {
+  color: inherit;
+}
+
+html[data-theme]:root .akc-head-meta .akc-egressbtn.on .anticon { color: inherit; }
+
+html[data-theme]:root .akc-item.on .akc-item-title,
+html[data-theme]:root .akc-llm-option.on .nm {
+  color: var(--ak-sel-fg);
+  font-weight: 500;
+}
+
+html[data-theme]:root .akc-item.on .akc-item-sub,
+html[data-theme]:root .akc-llm-option.on .meta {
+  color: var(--ak-sel-sub);
+}
+
+/* A single quiet indicator language for rail + conversation rows. */
+html[data-theme]:root .ak-nav-item.on::before,
+html[data-theme]:root .akc-item.on::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 2px;
+  height: 16px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: var(--ak-sel-indicator);
+  box-shadow: none;
+}
+
+/* Hover is softer than selection so the active item stays unambiguous. */
+html[data-theme]:root .ak-mod:hover:not(.on),
+html[data-theme]:root .ak-nav-item:hover:not(.on),
+html[data-theme]:root .akc-item:hover:not(.on) {
+  background: var(--ak-sel-hover);
+  color: var(--ak-sel-fg);
+}
+
+html[data-theme]:root .ak-mod:hover:not(.on) .anticon,
+html[data-theme]:root .ak-nav-item:hover:not(.on) .anticon {
+  color: inherit;
+}
+
+/* Audited action chips: selected outline -> same quiet selected surface. */
+html[data-theme]:root .ak-chipbtn.on .ak-pill {
+  outline: none;
+  background-color: var(--ak-sel-bg);
+  color: var(--ak-sel-fg);
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+/* AntD ripple surfaces that are selection rows rather than form states. */
+html[data-theme]:root .ant-select-dropdown .ant-select-item-option-selected {
+  background: var(--ak-sel-bg) !important;
+  color: var(--ak-sel-fg) !important;
+  font-weight: 500;
+}
+
+html[data-theme]:root .ant-table-tbody > tr.ant-table-row-selected > td {
+  background: var(--ak-sel-bg) !important;
+}
