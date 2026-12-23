@@ -93,9 +93,12 @@ export default function SandboxesPage({ tick }: { tick: number }) {
 
   const openDesktop = async (runId: string) => {
     try {
+      // Admin sandbox management is an operator surface: open the controllable
+      // desktop (x11vnc control endpoint :6080), not a read-only share token.
+      // Run history and the chat side pane intentionally remain read-only.
       const d = await api<{ view_url: string }>(`/api/v1/runs/${encodeURIComponent(runId)}/view-token`, {
         method: "POST",
-        json: { mode: "view", ttl_s: 300 },
+        json: { mode: "control", ttl_s: 3600 },
       });
       window.open(basePath(d.view_url), "_blank", "noopener");
     } catch (e: any) {
@@ -135,11 +138,7 @@ export default function SandboxesPage({ tick }: { tick: number }) {
       load();
       if (form.open && d.run_id) {
         try {
-          const tk = await api<{ view_url: string }>(`/api/v1/runs/${encodeURIComponent(d.run_id)}/view-token`, {
-            method: "POST",
-            json: { mode: "view", ttl_s: 300 },
-          });
-          window.open(basePath(tk.view_url), "_blank", "noopener");
+          await openDesktop(d.run_id);
         } catch {
           /* 手动打开即可 */
         }
@@ -231,12 +230,12 @@ export default function SandboxesPage({ tick }: { tick: number }) {
       key: "actions",
       title: "操作",
       align: "right",
-      width: 210,
+      width: 250,
       render: (r) => (
         <span className="ak-row ak-sbx-actions" style={{ gap: 6, justifyContent: "flex-end" }}>
           {r.run_id ? (
-            <Btn size="xs" onClick={() => openDesktop(r.run_id)}>
-              <DesktopOutlined /> 桌面
+            <Btn size="xs" title="在新窗口打开可操控桌面（鼠标键盘操作，最长 1 小时）" onClick={() => openDesktop(r.run_id)}>
+              <DesktopOutlined /> 控制桌面
             </Btn>
           ) : null}
           {!r.pooled ? (
@@ -270,7 +269,7 @@ export default function SandboxesPage({ tick }: { tick: number }) {
     <>
       <PageHeader
         title="沙箱实例"
-        description="管理复现、对话调试与手动创建的沙箱。默认保留 7 天，可续期、销毁或打开只读实时桌面。"
+        description="管理复现、对话调试与手动创建的沙箱。默认保留 7 天，可续期、销毁或打开可操控桌面（仅当前登录会话，最长 1 小时）。"
         actions={
           <>
             <Checkbox checked={stats} onChange={(e) => setStats(e.target.checked)}>
@@ -393,7 +392,7 @@ export default function SandboxesPage({ tick }: { tick: number }) {
           </Form.Item>
           <Form.Item label="选项">
             <Checkbox checked={form.open} onChange={(e) => setForm((f) => ({ ...f, open: e.target.checked }))}>
-              创建后自动在新窗口打开只读实时桌面
+              创建后自动在新窗口打开控制桌面（可操作鼠标键盘）
             </Checkbox>
           </Form.Item>
         </Form>
