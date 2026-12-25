@@ -937,6 +937,9 @@ async def ensure_view_vnc(run_id: str) -> None:
         log.warning("ensure view-only vnc for sandbox %s failed: %s", sid, exc)
 
 
+# Gateway direct entry (:18080/sandbox-pts/) keeps this prefix in the browser WS URL.
+# The HTTP alias middleware above does not run for WebSocket routes, so alias explicitly.
+@app.websocket("/sandbox-pts/vnc/{token}/websockify")
 @app.websocket("/vnc/{token}/websockify")
 async def vnc_ws_proxy(ws: WebSocket, token: str) -> None:
     try:
