@@ -779,12 +779,28 @@ async def _view_token_ttl(run_id: str, mode: str, requested: int) -> int:
     return ttl
 
 
+async def _run_sandbox_live(run_id: str) -> bool:
+    """Whether a run's sandbox still exists in sandbox-service (404 means gone)."""
+    sid = _sandbox_id_for_run(run_id)
+    if not sid:
+        return False
+    try:
+        await _sandbox_call("GET", f"/sandboxes/{sid}")
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            return False
+        raise
+    return True
+
+
 @app.post("/api/v1/runs/{run_id}/view-token")
 async def create_view_token(run_id: str, body: ViewTokenRequest, _: str = Depends(require_api_key)) -> dict:
     if store.query_one("SELECT run_id FROM runs WHERE run_id=?", (run_id,)) is None:
         raise HTTPException(status_code=404, detail="run not found")
     if body.mode not in ("view", "control"):
         raise HTTPException(status_code=422, detail="mode must be 'view' or 'control'")
+    if not await _run_sandbox_live(run_id):
+        raise HTTPException(status_code=409, detail="sandbox is no longer running")
     sandbox_endpoint(run_id)  # 409 when the sandbox is not up yet
     ttl = await _view_token_ttl(run_id, body.mode, int(body.ttl_s))
     token = sign_view_token(run_id, body.mode, ttl, config.VIEW_TOKEN_SECRET)
@@ -916,25 +932,38 @@ async def vnc_http_proxy(token: str, rest: str, request: Request):
 _view_vnc_ensured: set[str] = set()
 
 
-async def ensure_view_vnc(run_id: str) -> None:
+def _sandbox_id_for_run(run_id: str) -> str | None:
+    """Return the current sandbox id for a playground session or a run row."""
+    s = pg_sessions.get(run_id)
+    if s and s.get("sandbox_id"):
+        return s["sandbox_id"]
+    row = store.query_one("SELECT sandbox_id FROM runs WHERE run_id=?", (run_id,))
+    return row["sandbox_id"] if row and row["sandbox_id"] else None
+
+
+async def ensure_view_vnc(run_id: str) -> str | None:
     """view 令牌（实时画面/分享链接）走沙箱内的只读观看端点（x11vnc -viewonly 5901 + websockify 6081）。
 
     首次连接时让 sandbox-service 幂等拉起；网关连的也是只读端口，所以持有链接的人（包括
-    没有 ALKAID 账号的同事）能看不能动。失败不缓存，下次连接再试。"""
-    sid = None
-    s = pg_sessions.get(run_id)
-    if s:
-        sid = s.get("sandbox_id")
+    没有 ALKAID 账号的同事）能看不能动。只有 sandbox-service 明确返回 ready=true 才缓存；
+    失败或未就绪不缓存，下次连接再试。返回已就绪的 sandbox id，否则 None。"""
+    sid = _sandbox_id_for_run(run_id)
     if not sid:
-        row = store.query_one("SELECT sandbox_id FROM runs WHERE run_id=?", (run_id,))
-        sid = row["sandbox_id"] if row else None
-    if not sid or sid in _view_vnc_ensured:
-        return
+        return None
+    if sid in _view_vnc_ensured:
+        return sid
     try:
-        await _sandbox_call("POST", f"/sandboxes/{sid}/ensure-view")
-        _view_vnc_ensured.add(sid)
+        out = await _sandbox_call("POST", f"/sandboxes/{sid}/ensure-view")
     except Exception as exc:  # noqa: BLE001
         log.warning("ensure view-only vnc for sandbox %s failed: %s", sid, exc)
+        _view_vnc_ensured.discard(sid)
+        return None
+    if not isinstance(out, dict) or out.get("ready") is not True:
+        log.warning("ensure view-only vnc for sandbox %s is not ready yet: %s", sid, out)
+        _view_vnc_ensured.discard(sid)
+        return None
+    _view_vnc_ensured.add(sid)
+    return sid
 
 
 # Gateway direct entry (:18080/sandbox-pts/) keeps this prefix in the browser WS URL.
@@ -949,12 +978,13 @@ async def vnc_ws_proxy(ws: WebSocket, token: str) -> None:
         await ws.close(code=4403)
         return
     mode = claims.get("mode", "view")
+    view_sid: str | None = None
     if mode == "control":
         # 控制令牌（§13.45）：直连沙箱控制端点（x11vnc 5900 + websockify 6080，入口脚本随容器启动）。
         # 只有登录用户/管理员签发的 control 令牌能走到这里；分享链接一律是 view 令牌。
         upstream_port = config.SANDBOX_VNC_PORT
     else:
-        await ensure_view_vnc(claims["rid"])
+        view_sid = await ensure_view_vnc(claims["rid"])
         upstream_port = config.SANDBOX_VIEW_VNC_PORT
     subprotocols = ws.scope.get("subprotocols") or None
     try:
@@ -964,6 +994,9 @@ async def vnc_ws_proxy(ws: WebSocket, token: str) -> None:
         )
     except Exception as exc:
         log.warning("vnc upstream connect failed: %s", exc)
+        if view_sid:
+            # 只读端点可能刚启动失败/随后退出；别让缓存把后续重试永久锁死。
+            _view_vnc_ensured.discard(view_sid)
         await ws.close(code=1011)
         return
     await ws.accept(subprotocol=upstream.subprotocol)
@@ -1222,6 +1255,7 @@ async def admin_delete_sandbox(sandbox_id: str, actor: str = Depends(require_adm
             s["status"] = "closed"
             s["probed_at"] = time.time()
             _pg_save(s)
+    _view_vnc_ensured.discard(sandbox_id)
     audit(actor, "sandbox.delete", {"sandbox_id": sandbox_id})
     return out
 
@@ -1327,6 +1361,10 @@ async def admin_run_detail(run_id: str, _: str = Depends(require_api_key)) -> di
             kind = "video" if ext in (".mp4", ".webm") else ("image" if ext in (".png", ".jpg", ".jpeg") else "other")
             files.append({"name": p.name, "size": st.st_size, "mtime": st.st_mtime, "kind": kind})
     run["evidence_files"] = files
+    try:
+        run["sandbox_live"] = await _run_sandbox_live(run_id)
+    except HTTPException:
+        run["sandbox_live"] = False
     return run
 
 
@@ -1639,18 +1677,20 @@ async def _sbx_free_slot(exclude_sids: set[str], reason: str) -> list[str]:
             cands.append((last, s))
     if cands:
         cands.sort(key=lambda x: x[0])
-        victim = cands[0][1]
-        try:
-            await _sandbox_call("DELETE", f"/sandboxes/{victim['sandbox_id']}")
-        except HTTPException as exc:
-            log.warning("reclaim: delete sandbox %s of %s failed: %s",
-                        victim["sandbox_id"], victim["session_id"], exc.detail)
-        victim["status"] = "closed"
-        victim["probed_at"] = time.time()
-        _pg_save(victim)
-        audit("system", "playground.reclaim", {"session": victim["session_id"],
-                                                "sandbox_id": victim["sandbox_id"], "reason": reason})
-        return [victim["session_id"]]
+        for _last, victim in cands:
+            try:
+                await _sandbox_call("DELETE", f"/sandboxes/{victim['sandbox_id']}")
+            except HTTPException as exc:
+                log.warning("reclaim: delete sandbox %s of %s failed: %s",
+                            victim["sandbox_id"], victim["session_id"], exc.detail)
+                continue
+            victim["status"] = "closed"
+            victim["probed_at"] = time.time()
+            _view_vnc_ensured.discard(victim["sandbox_id"])
+            _pg_save(victim)
+            audit("system", "playground.reclaim", {"session": victim["session_id"],
+                                                    "sandbox_id": victim["sandbox_id"], "reason": reason})
+            return [victim["session_id"]]
     if PG_RECLAIM_IDLE_S > 0:
         try:
             items = await _sandbox_call("GET", "/sandboxes")
@@ -1661,13 +1701,19 @@ async def _sbx_free_slot(exclude_sids: set[str], reason: str) -> list[str]:
                   and now - float(i.get("created_at") or now) >= PG_RECLAIM_IDLE_S]
         if manual:
             manual.sort(key=lambda i: float(i.get("created_at") or 0))
-            v = manual[0]
-            try:
-                await _sandbox_call("DELETE", f"/sandboxes/{v['sandbox_id']}")
-            except HTTPException as exc:
-                log.warning("reclaim: delete manual sandbox %s failed: %s", v["sandbox_id"], exc.detail)
-            audit("system", "sandbox.reclaim", {"sandbox_id": v["sandbox_id"], "reason": reason})
-            return [v["sandbox_id"]]
+            for v in manual:
+                try:
+                    await _sandbox_call("DELETE", f"/sandboxes/{v['sandbox_id']}")
+                except HTTPException as exc:
+                    log.warning("reclaim: delete manual sandbox %s failed: %s", v["sandbox_id"], exc.detail)
+                    continue
+                row = store.query_one("SELECT run_id FROM runs WHERE sandbox_id=? AND kind='manual'",
+                                      (v["sandbox_id"],))
+                if row is not None:
+                    store.execute("DELETE FROM runs WHERE run_id=?", (row["run_id"],))
+                _view_vnc_ensured.discard(v["sandbox_id"])
+                audit("system", "sandbox.reclaim", {"sandbox_id": v["sandbox_id"], "reason": reason})
+                return [v["sandbox_id"]]
     return []
 
 
@@ -1886,6 +1932,9 @@ async def pg_control_token(sid: str, actor: str = Depends(require_admin)) -> dic
         raise HTTPException(status_code=404, detail="session not found")
     if s.get("status") == "closed":
         raise HTTPException(status_code=409, detail="the sandbox of this session is closed; revive it first")
+    if await _pg_probe(s):
+        _pg_save(s)
+        raise HTTPException(status_code=409, detail="the sandbox of this session is gone; revive the session first")
     sandbox_endpoint(s["run_id"])  # 409 when the sandbox endpoint is not available yet
     ttl = await _view_token_ttl(s["run_id"], "control", 3600)
     token = sign_view_token(s["run_id"], "control", ttl, config.VIEW_TOKEN_SECRET)
@@ -1983,6 +2032,7 @@ async def pg_delete(sid: str, actor: str = Depends(require_admin)) -> dict:
         await _sandbox_call("DELETE", f"/sandboxes/{s['sandbox_id']}")
     except HTTPException as exc:
         log.warning("playground: sandbox delete failed: %s", exc.detail)
+    _view_vnc_ensured.discard(s.get("sandbox_id") or "")
     pg_sessions.pop(sid, None)
     try:
         store.execute("DELETE FROM playground_sessions WHERE session_id=?", (sid,))

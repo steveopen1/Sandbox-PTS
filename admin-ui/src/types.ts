@@ -104,6 +104,7 @@ export interface RunDetail {
   vulnerability: { title?: string; summary?: string; severity?: string } | null;
   policy: Record<string, unknown> | null;
   sandbox: { id: string; vnc_host: string; vnc_port: number } | null;
+  sandbox_live: boolean;
   steps: Step[];
   result: {
     outcome?: string;

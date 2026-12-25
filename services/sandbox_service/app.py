@@ -325,6 +325,7 @@ async def reaper_loop() -> None:
                             await provider.destroy(info.sandbox_id)
                         except Exception:
                             log.exception("destroy failed for pooled %s", info.sandbox_id)
+                            keep.append(info)  # keep tracking it so the next tick retries
                     else:
                         keep.append(info)
                 pool[tname] = keep
@@ -340,6 +341,7 @@ async def reaper_loop() -> None:
                         await provider.destroy(sandbox_id)
                     except Exception:
                         log.exception("destroy failed for %s", sandbox_id)
+                        continue
                     registry.pop(sandbox_id, None)
                     _state_save()
         except asyncio.CancelledError:
@@ -502,7 +504,8 @@ async def _live_info(sandbox_id: str, drop_missing: bool = True) -> SandboxInfo 
 
 @app.get("/sandboxes")
 async def list_sandboxes(stats: bool = False, _: None = Depends(require_internal)) -> list[dict]:
-    out = []
+    out: list[dict] = []
+    seen: set[str] = set()
     for sid in list(registry.keys()):
         info = await _live_info(sid)
         if info is None:
@@ -514,6 +517,22 @@ async def list_sandboxes(stats: bool = False, _: None = Depends(require_internal
             except Exception:  # noqa: BLE001
                 pass
         out.append(d)
+        seen.add(d["sandbox_id"])
+    # Warm-pool members stay outside `registry` until claimed, but operators still need
+    # to see (and be able to destroy) idle pre-warmed containers.
+    for items in list(pool.values()):
+        for info in list(items):
+            if info.sandbox_id in seen:
+                continue
+            d = info.to_public_dict()
+            d["pooled"] = True
+            if stats and hasattr(provider, "stats"):
+                try:
+                    d.update(await provider.stats(info.sandbox_id))
+                except Exception:  # noqa: BLE001
+                    pass
+            out.append(d)
+            seen.add(d["sandbox_id"])
     return out
 
 
@@ -555,12 +574,23 @@ async def sandbox_egress(sandbox_id: str, body: EgressRequest, _: None = Depends
 
 @app.delete("/sandboxes/{sandbox_id}")
 async def delete_sandbox(sandbox_id: str, _: None = Depends(require_internal)) -> dict:
-    registry.pop(sandbox_id, None)
-    _state_save()
     try:
         await provider.destroy(sandbox_id)
     except Exception as exc:
-        log.warning("destroy %s: %s", sandbox_id, exc)
+        log.exception("destroy %s failed", sandbox_id)
+        # Keep the registry / pool entry so the reaper retries; the caller must not
+        # believe capacity was freed when the container is still running.
+        raise HTTPException(status_code=502, detail=f"failed to destroy sandbox: {exc}") from exc
+    registry.pop(sandbox_id, None)
+    removed_pool = False
+    for tname, items in list(pool.items()):
+        kept = [i for i in items if i.sandbox_id != sandbox_id]
+        if len(kept) != len(items):
+            removed_pool = True
+        pool[tname] = kept
+    _state_save()
+    if removed_pool and config.SANDBOX_POOL_SIZE > 0:
+        asyncio.create_task(refill_pool())
     return {"deleted": True, "sandbox_id": sandbox_id}
 
 

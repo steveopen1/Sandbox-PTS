@@ -233,7 +233,7 @@ export default function SandboxesPage({ tick }: { tick: number }) {
       width: 250,
       render: (r) => (
         <span className="ak-row ak-sbx-actions" style={{ gap: 6, justifyContent: "flex-end" }}>
-          {r.run_id ? (
+          {r.run_id && !r.pooled ? (
             <Btn size="xs" title="在新窗口打开可操控桌面（鼠标键盘操作，最长 1 小时）" onClick={() => openDesktop(r.run_id)}>
               <DesktopOutlined /> 控制桌面
             </Btn>

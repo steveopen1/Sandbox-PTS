@@ -354,7 +354,7 @@ export default function RunsPage({ tick }: { tick: number }) {
           detail ? (
             <span className="ak-row" style={{ gap: 8 }}>
               <OutcomePill value={detail.outcome} />
-              {detail.sandbox?.id ? (
+              {detail.sandbox?.id && detail.sandbox_live ? (
                 <Btn size="xs" title="在新窗口打开可操控桌面（鼠标键盘操作，最长 1 小时，不超过沙箱剩余寿命）" onClick={() => openControl(detail.run_id)}>
                   <DesktopOutlined /> 控制桌面
                 </Btn>

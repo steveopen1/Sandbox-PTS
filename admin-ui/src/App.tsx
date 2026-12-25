@@ -86,7 +86,8 @@ const RAIL_STORAGE = "artex_admin_rail_collapsed";
 
 export default function App() {
   // 登录态完全沿用 ALKAID（cookie alkaid_token）：探测一次接口 200 即进入，401 则提示去 ALKAID 登录。
-  const [auth, setAuth] = useState<"probing" | "ok" | "anon">("probing");
+  const [auth, setAuth] = useState<"probing" | "ok" | "anon" | "error">("probing");
+  const [authError, setAuthError] = useState("");
   const [embedded] = useState<boolean>(() => {
     try {
       return window.self !== window.top;
@@ -124,11 +125,17 @@ export default function App() {
     api("/api/admin/overview")
       .then(() => {
         if (!alive) return;
+        setAuthError("");
         setSso(true);
         setAuth("ok");
       })
-      .catch(() => {
-        if (alive) setAuth("anon");
+      .catch((e: any) => {
+        if (!alive) return;
+        const msg = String(e?.message || e);
+        setAuthError(msg);
+        setSso(false);
+        // 只有明确的鉴权失败才送去登录；5xx / 网络错误说明依赖服务异常，不能误报成未登录。
+        setAuth(/^(401|403)\b/.test(msg) ? "anon" : "error");
       });
     return () => {
       alive = false;
@@ -304,6 +311,22 @@ export default function App() {
                       <p style={{ margin: 0, fontSize: 13 }} className="ak-muted">
                         正在请求 <code>/api/admin/overview</code> …
                       </p>
+                    </Card>
+                  </>
+                ) : auth === "error" ? (
+                  <>
+                    <PageHeader title="无法校验登录状态" description="网关或依赖服务暂时不可用" />
+                    <Card pad>
+                      <p style={{ margin: "0 0 8px", fontSize: 13 }}>
+                        请求 <code>/api/admin/overview</code> 失败：
+                        <code style={{ marginLeft: 6 }}>{authError || "未知错误"}</code>
+                      </p>
+                      <p style={{ margin: "0 0 12px", fontSize: 13 }} className="ak-muted">
+                        这不是登录失效，重试或检查 Sandbox-PTS 网关 / sandbox-service 是否正常。
+                      </p>
+                      <Btn size="sm" variant="primary" onClick={() => window.location.reload()}>
+                        重试
+                      </Btn>
                     </Card>
                   </>
                 ) : (
